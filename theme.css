@@ -1,0 +1,175 @@
+/* MPC60XL by 12solo: the shared look (Studio pages, and the website).
+   The MPC60's light case grey around mid-grey panels (in the spirit of Ableton Live),
+   one accent (the MPC's red), sans for the interface, mono for values. */
+:root{
+  --bg:#c9c7c2;                         /* the MPC60's case */
+  --panel:#b0b0b0; --panel2:#bdbdbd;    /* panels; buttons */
+  --field:#d4d4d4; --line:#8f8f8f; --line2:#7a7a7a;
+  --text:#141414; --muted:#3c3c3c; --faint:#5e5e5e;
+  --hover:#c8c8c8; --press:#a2a2a2;
+  --accent:#d5392a; --accent-d:#a82a1e; --sel:#e9b0a8; --amber:#c78a1c; --ok:#3f8f5f;
+  --screen:#b8cc52; --screen-line:#7d9131;  /* waveform and grid: the MPC60's green LCD */
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Lucida Console",monospace;
+  --r:5px;
+  --case:var(--bg); --case2:var(--panel); --dark:var(--line); --dark2:var(--panel2);
+  --lcd:var(--panel); --lcd2:var(--panel); --lcdtxt:var(--text); --lcddim:var(--muted);
+  --rec:var(--accent); --red:var(--accent); --green:var(--ok);
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px}
+::selection{background:var(--sel)}
+*{scrollbar-color:var(--line2) transparent;scrollbar-width:thin}
+
+/* top bar */
+.bar{background:#a3a3a3;border-bottom:1px solid var(--line2);color:var(--text);padding:7px 14px;gap:10px}
+.logo{gap:8px;margin-right:16px}
+.logo b{font-family:var(--sans);font-weight:800;font-size:18px;letter-spacing:.5px;color:var(--text)}
+.logo em{font-family:var(--sans);font-style:normal;font-weight:400;font-size:15px;color:var(--muted);letter-spacing:.3px}
+.logo::after{content:"by 12solo";font-size:11px;color:var(--faint);margin-left:2px}
+.sep{background:var(--line)}
+
+/* fields */
+input,select,.bar input,.bar select,.lcd input,.lcd select,.lcdbar input,.lcdbar select{
+  background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:3px;
+  font-family:var(--mono);font-size:12px;padding:3px 6px;outline:none}
+.bar input{font-family:var(--sans);font-size:12.5px;padding:5px 9px}
+input:focus,select:focus,.lcd input:focus,.lcd select:focus{border-color:var(--accent);background:#e2e2e2;outline:none}
+input[type=checkbox]{accent-color:var(--accent)}
+input[type=range]{accent-color:var(--accent);background:none;border:0;padding:0}
+input::placeholder{color:var(--faint)}
+select:disabled,input:disabled{opacity:.55}
+
+/* buttons: flat; red = the main action; .on = chosen */
+.key,.key.light,.tab{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;
+  box-shadow:none;padding:4px 11px;font-family:var(--sans);font-size:12.5px;font-weight:500;text-shadow:none;transition:background .1s,border-color .1s}
+.key:hover,.tab:hover{background:var(--hover);filter:none}
+.key:active{transform:none;box-shadow:none;background:var(--press)}
+.key.red,.key.print{background:var(--accent);border-color:var(--accent-d);color:#fff;box-shadow:none}
+.key.red:hover,.key.print:hover{background:#e24a3b}
+.key.on,.banks .key.on,#tabs .key.on,.fld.on,.tab.on{background:var(--accent);border-color:var(--accent-d);color:#fff;box-shadow:none;font-weight:600}
+#disk .key,#pc .key{padding:3px 8px;font-size:12px}
+
+/* panels (were the MPC's blue LCDs) */
+.lcd,.lcdbar{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:none;text-shadow:none;font-family:var(--sans);font-size:12.5px;padding:12px 14px}
+.lcd h3{border-bottom:1px solid var(--line);padding-bottom:8px;margin:0 0 10px;font-family:var(--sans);
+  font-size:11px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);align-items:center}
+.lcd h3 small{color:var(--faint);text-transform:none;letter-spacing:0;font-weight:400}
+.sec{color:var(--faint);font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;
+  margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.sec.cols3{display:grid;grid-template-columns:repeat(3,max-content);gap:0 26px}
+.sec.cols3 span:nth-child(1){width:150px}.sec.cols3 span:nth-child(2){width:150px}
+.params label,.fgrid label,.grid label{color:var(--muted)}
+.fgrid i,.grid i,.note,#pc .hint{color:var(--faint)}
+.gauge{background:var(--field);border:1px solid var(--line);border-radius:3px;height:8px;overflow:hidden}
+.gauge i{background:var(--ok)}.gauge.warn i{background:var(--amber)}.gauge.over i{background:var(--accent)}
+.msg,#msg{color:var(--muted)}.msg.err,#msg.err,body.embed #msg.err{color:var(--accent-d);font-weight:600}
+
+/* pads */
+.pads{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:none;padding:12px;gap:8px}
+.pad{background:#c4c4c4;border:1px solid var(--line);border-radius:4px;box-shadow:none;transition:background .06s}
+.pad:hover{background:#cecece}
+.pad:active,.pad.hit{transform:none;box-shadow:none;background:var(--sel)}
+.pad .lab{color:var(--faint);font-family:var(--mono);font-size:10.5px}
+.pad .nm{color:var(--text);font-family:var(--mono);font-size:11.5px;font-weight:600;text-shadow:none}
+.pad.empty .nm{color:var(--faint);font-weight:400}
+.pad.sel{outline:2px solid var(--accent);outline-offset:-1px}
+.pad.msel{outline:2px solid var(--amber);outline-offset:-1px}
+.pad.over{outline:2px dashed var(--amber)}
+.pad.missing{background:#d8c3a0}
+.pad.new .lab::after{color:var(--ok)}
+.pad .led{background:#8d8d8d}
+.pad.playing .led{background:var(--accent);box-shadow:0 0 5px var(--accent)}
+.banks{color:var(--muted)}
+
+/* disk list */
+.disk .list{background:var(--field);border:1px solid var(--line);border-radius:3px;font-family:var(--mono);font-size:12px}
+.disk tr:hover td{background:#0000000d}
+.disk tr.sel td{background:var(--accent);color:#fff}
+.disk td{padding:3px 8px}
+.disk .drop{border:1px dashed var(--line2);border-radius:3px;color:var(--faint);padding:8px;font-size:12px}
+.disk .drop.over{background:#d5392a1a;border-color:var(--accent);color:var(--text)}
+.tab{padding:2px 10px;margin-right:4px}
+#pc tr.dir td:first-child::before{color:var(--faint)}
+
+/* sample editor and grid displays: the MPC60's green LCD */
+#ed .box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;gap:10px;color:var(--muted)}
+#ed canvas,#wrap{background:var(--screen);border:1px solid #5d6b25;border-radius:3px;box-shadow:inset 0 0 0 1px #c3d468}
+#ed .tools{color:var(--muted)}
+#ed .tools b{color:var(--text);font-weight:600}
+#ed .info{font-family:var(--mono);color:var(--muted)}
+#edTitle{font-weight:600;color:var(--text)}
+.small,#help{color:var(--muted)}
+#info{font-family:var(--mono);font-weight:500;color:var(--text)}
+
+/* dialogs */
+.pfull{background:rgba(0,0,0,.45)}
+.pfull .box{background:var(--panel);color:var(--text);font-family:var(--sans);border:1px solid var(--line2);border-radius:6px;padding:20px 24px}
+.pfull h3{margin-top:0}
+
+/* effects embedded under the pad settings */
+body.embed{color:var(--text);font-family:var(--sans);font-size:12.5px}
+html.embed,html.embed body{background:transparent}
+#who,body.embed #who{font-family:var(--mono);color:var(--muted)}
+body.embed .grid label{grid-template-columns:44px 64px 48px}
+body.embed .grid i{font-size:11px;white-space:nowrap;overflow:hidden}
+
+/* ---- one screen, no page scrolling: the panels share the window ---- */
+html:has(#main),html:has(#main) body,html:has(#wrap),html:has(#wrap) body{height:100%;overflow:hidden}
+body:not(.disk-only) main{flex:1;min-height:0;display:grid;overflow:hidden;padding:8px;gap:8px;
+  grid-template-columns:minmax(275px,.9fr) minmax(430px,1.3fr) minmax(250px,1fr);
+  grid-template-rows:minmax(0,1fr) minmax(140px,31%)}
+main>.col{min-height:0;gap:8px;overflow:hidden}
+#left{display:flex;flex-direction:column}
+#left .pads{flex:1;min-height:0;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));padding:8px;gap:6px}
+#left .pad{aspect-ratio:auto;min-height:0;padding:5px 6px}
+#left .lcd{padding:9px 12px}
+.softkeys,.banks{gap:5px}
+#right{display:flex;flex-direction:column;overflow:auto}
+#padLcd{flex:none;padding:9px 12px}
+#fxLcd{flex:1;min-height:150px;display:flex;flex-direction:column;padding:9px 12px}
+#fxFrame{flex:1;height:auto!important;min-height:0}
+#diskcol{min-height:0}
+.lcd h3{margin-bottom:6px;padding-bottom:6px}
+.params{gap:2px 22px}
+.params label{grid-template-columns:62px auto}
+input,select,.lcd input,.lcd select{padding:2px 5px;height:22px}
+.key,.key.light,.tab{padding:3px 9px}
+.sec{margin-top:6px;padding-top:5px}
+#ed{grid-column:1 / -1;min-height:0}
+#ed .box{height:100%;padding:8px 10px;gap:5px}
+#ed canvas,#ed.big canvas{flex:1;min-height:50px;height:auto!important}
+#ed .tools{gap:6px}
+#ed .key{padding:2px 8px;font-size:12px}
+#ed.big{position:fixed;inset:52px 8px 8px 8px;z-index:20}
+.disk-only main{display:block;height:calc(100vh - 50px);padding:8px}
+#s1{grid-template-columns:repeat(4,max-content)}
+#ed label,.bar .opt{display:inline-flex;align-items:center;gap:4px}
+#ed label input{margin:0}
+body:not(.disk-only) main{grid-template-rows:minmax(0,1fr) clamp(190px,46vh - 110px,520px)}
+body.embed #who{display:none}
+body.embed .bar{padding:0 0 6px;flex-wrap:nowrap}
+body.embed #tabs{flex-wrap:nowrap}
+body.embed .grid{gap:2px 14px;margin:2px 0}
+body.embed .btns{margin-top:6px}
+body.embed .key,body.embed #tabs .key{padding:2px 7px;font-size:12px}
+#padSound{color:var(--text);font-family:var(--mono);font-weight:500;letter-spacing:0;text-transform:none;font-size:12px}
+#padInfo{color:var(--amber);text-transform:none;letter-spacing:0;font-weight:400}
+body.embed #hearPad{display:none}
+body.embed #tabs .key{padding:2px 6px;font-size:11.5px}
+#s1 .vsw{grid-template-columns:52px auto}
+#s1.normal>:not(:first-child){display:none}
+#padLcd h3{flex-wrap:nowrap}
+#padLcd h3 .key{padding:2px 7px;font-size:11.5px}
+body.embed main>.lcd{padding:0}
+body.embed .bar{padding:0 0 4px}
+#s1.simult{grid-template-columns:repeat(3,max-content)}
+#s1.simult .vsw{display:none}
+#s1 label{grid-template-columns:auto auto}
+#s1 .sim input{width:56px}
+html:has(#wrap) #msg,body:not(.embed):has(#tabs) #msg{color:var(--muted)}
+html:has(#wrap) #msg.err,body:not(.embed):has(#tabs) #msg.err{color:var(--accent-d)}
+.disk-only .bar>:not(.logo){display:none}
+#ed .tools{row-gap:4px}
+#ed .box{gap:4px}
+@media (max-height:820px){body:not(.disk-only) main{grid-template-rows:minmax(0,1fr) 182px}}

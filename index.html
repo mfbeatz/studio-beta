@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<title>MPC60XL Studio</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --case:#dddcd8; --case2:#b3b4b6; --dark:#3c3d40; --dark2:#2b2b2d;
+  --cream:#f1ead3; --cream2:#d9cfb0; --creamline:#988f78; --rec:#b8322a; --blue:#2c5a80;
+  --lcd:#1f8fd6; --lcd2:#1a7cc0; --lcdtxt:#e8f6ff; --lcddim:#9fd3f5;
+  --pad:#e9e6dc; --padline:#b5b1a4; --red:#c8402c; --amber:#e3a33a; --green:#5aa05a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--case);font-family:"Segoe UI",Arial,sans-serif;color:#222}
+body{display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+.bar{display:flex;gap:8px;align-items:center;padding:6px 12px;background:linear-gradient(#e6e5e1,#d3d2ce);color:#333;border-bottom:1px solid #a9a8a4}
+.logo{display:flex;align-items:baseline;gap:10px;margin-right:14px;white-space:nowrap}
+/* lettering in the spirit of the machine's panel: a heavy slab serif in red, a pen script in black */
+.logo b{font-family:"Rockwell Extra Bold","Rockwell",Clarendon,"Bookman Old Style",Georgia,serif;font-weight:900;font-size:25px;
+  color:#c8202a;letter-spacing:1px;line-height:1}
+.logo em{font-family:"Segoe Script","Brush Script MT","Lucida Handwriting",cursive;font-style:normal;font-size:19px;color:#1d1d1f;line-height:1}
+.bar input{flex:1;background:#f7f6f2;border:1px solid #9a998f;color:#222;padding:4px 8px;border-radius:3px}
+.bar .opt{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;cursor:pointer}
+.bar .opt input{flex:none;padding:0;margin:0}
+/* the MPC60's keys: cream, REC red; the dark ones of the top bar */
+.key{background:linear-gradient(var(--cream),var(--cream2));color:#262626;border:1px solid var(--creamline);border-radius:3px;
+  padding:4px 10px;box-shadow:0 2px 0 #8f8873,0 1px 0 #fff8 inset;font-size:13px;white-space:nowrap}
+.key:hover{filter:brightness(1.05)}
+.key:active{transform:translateY(1px);box-shadow:0 1px 0 #8f8873}
+.key.light{background:linear-gradient(var(--cream),var(--cream2));color:#262626;border-color:var(--creamline)}
+.key.red{background:linear-gradient(#cf4a3e,var(--rec));color:#fff;border-color:#6e1d18;box-shadow:0 2px 0 #6e1d18}
+
+main{flex:1;display:grid;grid-template-columns:minmax(330px,470px) max-content minmax(280px,1fr);gap:10px;padding:10px;min-height:0;overflow:auto;align-content:start}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.lcd{background:linear-gradient(var(--lcd),var(--lcd2));color:var(--lcdtxt);border:6px solid var(--dark);
+  border-radius:4px;padding:8px 10px;font-family:Consolas,"Lucida Console",monospace;font-size:13px;
+  box-shadow:0 0 0 2px #888 inset, 0 2px 0 #fff8;text-shadow:0 0 2px #fff6}
+.lcd h3{margin:0 0 4px;font-weight:normal;font-size:13px;border-bottom:1px dashed var(--lcddim);padding-bottom:3px;
+  display:flex;justify-content:space-between;gap:8px}
+.lcd input,.lcd select{background:#0d5f99;color:var(--lcdtxt);border:1px solid var(--lcddim);
+  font-family:inherit;font-size:13px;padding:1px 4px;border-radius:2px}
+.lcd input[type=number]{width:70px}
+.lcd input:focus,.lcd select:focus{outline:1px solid #fff;background:#0b4d7d}
+.gauge{height:12px;background:#0d5f99;border:1px solid var(--lcddim);margin-top:4px;position:relative}
+.gauge i{position:absolute;left:0;top:0;bottom:0;background:var(--lcdtxt)}
+.gauge.warn i{background:#ffd27a}.gauge.over i{background:#ff7a6a}
+.softkeys{display:flex;gap:6px;flex-wrap:wrap}
+.banks{display:flex;gap:6px;align-items:center}
+.banks .key.on{box-shadow:0 2px 0 #8f8873,inset 0 3px 0 #e23a2e;font-weight:600}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px;background:linear-gradient(#bfc0c2,#aeafb1);
+  border-radius:4px;box-shadow:0 1px 3px #0003 inset}
+/* the MPC60's grey rubber pads */
+.pad{user-select:none;min-width:0;overflow:hidden;aspect-ratio:1.9;background:linear-gradient(#9c9da0,#86878a);border:1px solid #6b6c6f;border-radius:4px;
+  box-shadow:0 3px 0 #5d5e61,0 4px 6px #0003;padding:6px;display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;user-select:none;position:relative;transition:transform .04s}
+.pad:active{transform:translateY(2px);box-shadow:0 1px 0 #5d5e61}
+.pads,.pad{touch-action:none;-webkit-touch-callout:none}   /* touch screen: one finger = one hit, no scrolling or zoom */
+.pad.hit{transform:translateY(2px);box-shadow:0 1px 0 #5d5e61}
+.pad .lab{font-size:11px;color:#e4e4e4;display:flex;justify-content:space-between}
+.pad .nm{font-family:Consolas,monospace;font-size:12px;font-weight:600;word-break:break-all;color:#fff;text-shadow:0 1px 0 #0005}
+.pad.sel{outline:3px solid var(--rec);outline-offset:1px}
+.pad.msel{outline:3px solid var(--amber);outline-offset:1px}
+.pad.over{outline:3px dashed var(--amber)}
+.pad.empty .nm{color:#d0d0d0;font-weight:normal;text-shadow:none}
+.pad.missing{background:linear-gradient(#b8936a,#9a7650)}
+.pad.new .lab::after{content:"new";color:var(--green);font-weight:600}
+.pad .led{position:absolute;right:6px;bottom:6px;width:7px;height:7px;border-radius:50%;background:#5c2a28}
+.pad.playing .led{background:#f33;box-shadow:0 0 6px #f33}
+.params{display:grid;grid-template-columns:repeat(3,max-content);gap:3px 26px}
+.params label{display:grid;grid-template-columns:70px auto;align-items:center;gap:4px;white-space:nowrap}
+.params select{min-width:76px}
+.fgrid{display:grid;grid-template-columns:repeat(3,max-content);gap:3px 22px;width:100%;margin:4px 0}
+.fgrid label{display:grid;grid-template-columns:52px 74px 64px;align-items:center;gap:4px;white-space:nowrap}
+.fgrid input,.fgrid select{width:100%;box-sizing:border-box;min-width:0}.fgrid i{font-style:normal;opacity:.75;min-width:60px}
+#padLcd h3{flex-wrap:wrap}
+.sec{margin-top:6px;color:var(--lcddim)}
+.fx{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:4px}
+.disk{display:flex;flex-direction:column}
+#diskcol{position:relative;min-height:300px}
+#disk .key{padding:2px 7px;font-size:12px}
+#disk h3{flex-wrap:wrap}
+#left>.small{display:none}
+#diskcol #disk{position:absolute;inset:0}      /* as tall as the pads, the list scrolls inside */
+.disk-only #diskcol{position:static}
+.disk-only #diskcol #disk{position:static;height:calc(100vh - 70px)}
+.disk .list{flex:1;overflow:auto;background:#0d5f99;border:1px solid var(--lcddim);margin-top:4px}
+.disk table{width:100%;border-collapse:collapse}
+.disk td{padding:1px 6px;white-space:nowrap}
+.disk tr{cursor:grab}
+.disk tr:hover td{background:#1f8fd655}
+.disk tr.sel td{background:var(--lcdtxt);color:#0b4d7d}
+.tab{background:none;border:1px solid var(--lcddim);color:var(--lcddim);font-family:inherit;font-size:12px;padding:0 6px;margin-right:4px;border-radius:2px;cursor:pointer}
+.tab.on{background:var(--lcdtxt);color:#0b4d7d;cursor:default}
+#diskcol #pc{position:absolute;inset:0}
+.disk-only #diskcol #pc{position:static;height:calc(100vh - 70px)}
+#pc .opt{display:flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
+#pc .opt input{margin:0}
+#pc tr.dir td:first-child::before{content:"\25B8  ";color:var(--lcddim)}
+#pc tr.dir{cursor:pointer}
+#pc .hint{font-size:11px;color:var(--lcddim);margin-top:4px}
+.disk .drop{border:2px dashed var(--lcddim);text-align:center;padding:4px;margin-top:4px;color:var(--lcddim)}
+.disk .drop.over{background:#ffffff22;color:#fff}
+.msg{min-height:1.2em;color:#fff}
+.pfull{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99}
+.pfull .box{background:#2a2d31;color:#eee;font-family:monospace;border:1px solid #555;padding:16px 20px;max-height:85vh;overflow:auto;min-width:440px}
+.pfull .plist{display:flex;flex-direction:column;gap:3px;margin:8px 0}
+.pfull label{display:flex;gap:12px;align-items:center;cursor:pointer}
+.pfull label span{min-width:120px}.pfull label.off{opacity:.45;cursor:default}
+.pfull .pbtn{text-align:right;margin-top:8px}
+.msg.err{color:#ffd0c8}
+/* sample editor */
+#ed{grid-column:1 / -1}
+main>.col{min-height:auto}
+#pads,.pads{flex:none}
+#ed .box{background:var(--case2);border-radius:6px;display:flex;flex-direction:column;padding:8px;gap:6px}
+#ed canvas{width:100%;height:170px;background:#0b2e47;border:6px solid var(--dark);border-radius:4px;cursor:crosshair}
+#ed.big canvas{height:56vh}
+#ed .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#ed .info{font-family:Consolas,monospace}
+.small{font-size:12px;color:#444}
+.disk-only main{grid-template-columns:1fr}
+</style>
+<link rel="stylesheet" href="theme.css">
+<style>
+/* everything on the same lines: same widths for labels and controls, in every panel */
+.params{grid-template-columns:repeat(3,158px)!important;gap:4px 20px!important}
+.params label{grid-template-columns:64px 90px!important;gap:4px}
+.params select,.params input{width:90px!important;min-width:0!important;box-sizing:border-box}
+.sec.cols3{grid-template-columns:repeat(3,158px)!important;gap:0 20px!important}
+.sec.cols3 span{width:auto!important}
+#s1{grid-template-columns:158px repeat(3,max-content)!important;gap:4px 20px!important}
+#s1.simult{grid-template-columns:158px repeat(2,max-content)!important}
+#s1 label{grid-template-columns:auto 90px!important}
+#s1>label:first-child{grid-template-columns:64px 90px!important}
+#padLcd>h3{flex-wrap:nowrap;gap:8px}
+#padLcd>h3>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#padLcd>h3>span:last-child{white-space:nowrap;flex:none}
+h3.sub{margin-top:10px!important;padding-top:8px;border-top:1px solid var(--line);border-bottom:0!important;margin-bottom:4px!important;padding-bottom:0!important}
+#padLcd h3 .key,#fxLcd h3 .key{padding:2px 9px!important;font-size:12px!important}
+.softkeys{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#disk>div:nth-of-type(1){display:grid!important;grid-template-columns:repeat(4,1fr);gap:5px!important}
+#disk>div:nth-of-type(1) #filter{grid-column:1 / -1}
+#disk>div:nth-of-type(1) .key{padding:3px 4px!important;text-align:center;white-space:nowrap}
+#ed .tools{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+#ed .tools .key{min-height:24px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="logo"><b>MPC60XL</b><em>Studio</em></span>
+  <input id="imgpath" placeholder="Disk image: HD0.ISO from the SD card (ZuluSCSI over USB), or a floppy .img">
+  <button class="key" id="bBrowse" title="Pick the image in a file dialog">Browse…</button>
+  <button class="key" id="bOpen">Open</button>
+  <button class="key" id="bGrid" >Sequencer</button>
+  <button class="key" id="bDiskWin" title="Opens the disk in a second window: drag its sounds onto the pads">Disk window</button>
+  <label class="opt" title="WAVs dropped on a pad or into a partition are converted to 40 kHz with no anti-aliasing filter: anything above 20 kHz folds back (aliasing), as on old samplers. Mostly audible with 88.2 / 96 kHz WAVs. Sounds already converted don't change."><input type="checkbox" id="cRaw"> Unfiltered conversion</label>
+</div>
+<main id="main">
+  <div class="col" id="left">
+    <div class="lcd">
+      <h3><span>Program</span><span id="pgmPart"></span></h3>
+      <div style="display:flex;gap:8px;align-items:center">Name: <input id="pgmName" maxlength="16" style="flex:1"></div>
+      <div style="margin-top:6px" id="gaugeTxt"></div>
+      <div class="gauge" id="gauge"><i></i></div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="softkeys">
+      <button class="key" id="bNew">New</button>
+      <button class="key" id="bExport">Export to partition</button> <select id="expPart" title="Partition the program and its sounds are written to"></select>
+      <button class="key" id="bUndo" title="Undo the last action (Ctrl+Z)">&#8630; Undo</button>
+      <button class="key" id="bRedo" title="Redo what was just undone (Ctrl+Y)">&#8631;</button>
+    </div>
+    <div class="banks" id="banks"></div>
+    <div class="pads" id="pads" data-tip="Pads&#10;Click = play and select · Drag a WAV or a disk sound onto a pad · Drag a pad onto another = swap · Ctrl+click = add a pad to the selection · Shift+click = all pads in between · Arrows = next pad · Del = clear the pad."></div>
+  </div>
+  <div class="col" id="right">
+    <div class="lcd" id="padLcd">
+      <h3><span><span id="padTitle">Pad settings</span> <b id="padSound"></b><span id="padInfo"></span></span>
+        <span><button class="key light" id="bPlay">&#9654; Play</button>
+        <button class="key light" id="bCopy" title="Copy the pad: sound and settings - Ctrl+C">Copy</button>
+        <button class="key light" id="bPaste" title="Paste the copied pad (sound and settings) - Ctrl+V">Paste</button>
+        <button class="key light" id="bPasteSet" title="Paste the settings only (keeps this pad's sound) - Ctrl+Shift+V">Paste settings</button>
+        <button class="key light" id="bClear">Clear</button></span></h3>
+      <div class="sec cols3"><span>Envelope</span><span>Velocity mod</span><span>Tune / Poly</span></div>
+      <div class="params">
+        <label>Attack: <select data-f="attack"></select></label>
+        <label>Attack: <select data-f="vel_attack"></select></label>
+        <label>Tune: <input type="number" data-f="tune" min="-480" max="120" step="1"></label>
+        <label>Decay: <select data-f="decay"></select></label>
+        <label>Sft st: <select data-f="vel_softst"></select></label>
+        <label>Poly: <select data-f="poly"><option value="0">POLY</option><option value="1">MONO</option><option value="2">NOTE OFF</option></select></label>
+        <label>Dcy md: <select data-f="dcymd"><option value="0">END</option><option value="1">START</option></select></label>
+        <label>Volume: <input type="number" data-f="vel_volume" min="0" max="100"></label>
+        <label>MutGrp: <select data-f="cut1" class="cut"></select></label>
+        <label>Level: <input type="number" data-f="level" min="0" max="100"></label>
+        <label>Pan: <input type="number" data-f="pan" min="0" max="100" title="0 = left · 50 = center · 100 = right (simulated when listening)"></label>
+        <label>CtlGrp: <select data-f="cut2" class="cut"></select></label>
+        <label title="The sound starts this many semitones off and glides back to its pitch (RX5 style): -24 to +24, 0 = no Bend.">Bend st: <input type="number" data-f="bend" min="-24" max="24" step="1"></label>
+        <label title="Time to glide back to normal pitch, in 10 ms steps (10 ms - 2.5 s). 0 = no Bend.">Rate ms: <input type="number" data-f="bend_rate" data-x="10" min="0" max="2500" step="10"></label>
+      </div>
+      <h3 class="sub"><span><span id="s1Title">Pad</span> · Sound mode</span></h3>
+      <div class="params" id="s1">
+        <label>Mode: <select data-f="vmode"><option value="0">NORMAL</option><option value="1">SIMULT</option><option value="2">VEL SW</option><option value="3">DCY SW</option></select></label>
+        <label class="vsw">If over: <input type="number" data-f="vsw1" min="0" max="127"></label><label><span class="usel">use:</span> <select data-f="vnote1" class="vnote"></select></label><label class="sim" title="This sound starts later than the pad (0-250 ms), as on the MPC60 with the MPC60XL OS: in 2.6 ms steps. E.g. a clap just behind the snare.">+ ms: <input type="number" data-f="offset" min="0" max="250" step="1"></label>
+        <span></span><label class="vsw">If over: <input type="number" data-f="vsw2" min="0" max="127"></label><label><span class="usel">use:</span> <select data-f="vnote2" class="vnote"></select></label><label class="sim" title="This sound starts later than the pad (0-250 ms).">+ ms: <input type="number" data-f="offset2" min="0" max="250" step="1"></label>
+      </div>
+    </div>
+    <div class="lcd" id="fxLcd">
+      <h3><span><span id="fxTitle">Pad</span> · Effects</span><button class="key light" id="bFx" style="padding:1px 7px;font-size:12px" title="Opens the effects in their own window">Separate window</button></h3>
+      <iframe id="fxFrame" title="Effects" scrolling="no" style="width:100%;height:230px;border:0;display:block"></iframe>
+    </div>
+  </div>
+  <div class="col" id="diskcol">
+    <div class="lcd disk" id="disk">
+      <h3><span><button class="tab on" title="The MPC60 image's partitions">Disk</button><button class="tab" data-tab="pc" >User Library</button></span>
+        <span>Partition <select id="part"></select> <span id="free"></span></span></h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="filter" placeholder="filter" style="flex:1;min-width:80px">
+        <button class="key light" id="bDel">Delete</button>
+        <button class="key light" id="bRen">Rename</button>
+        <button class="key light" id="bOpenPgm">Open program</button>
+        <button class="key light" id="bWav">Export as WAV</button>
+        <button class="key light" id="bExtract" title="Copies the selected files as they are into the &quot;extracted&quot; folder next to the Studio">Copy to PC</button>
+        <button class="key light" id="bSend" title="Writes this image's changed partitions into the SD card's HD0.ISO (a few seconds)">Send to card</button>
+        <button class="key light" id="bUndo2" title="Undo the last action (Ctrl+Z)">&#8630; Undo</button>
+      </div>
+      <div class="list"><table id="files"></table></div>
+      <div class="drop" id="drop">Drop WAVs, folders, .SND / .PGM or files from the other window here: written to this partition</div>
+    </div>
+    <div class="lcd disk" id="pc" style="display:none">
+      <h3><span><button class="tab" data-tab="disk" title="The MPC60 image's partitions">Disk</button><button class="tab on">User Library</button></span>
+        <span id="pcCount"></span></h3>
+      <div style="display:flex;gap:6px">
+        <button class="key light" id="pcUp" title="Parent folder (Backspace or left arrow)">&#8593;</button>
+        <input id="pcPath" style="flex:1;min-width:60px" placeholder="Folder (Enter to open)" title="Paste a path, then Enter">
+      </div>
+      <div style="display:flex;gap:6px;margin-top:4px;align-items:center">
+        <select id="pcFav" title="Favorites and drives" style="flex:1;min-width:0"></select>
+        <button class="key light" id="pcStar" title="Add this folder to favorites (or remove it)">&#9734;</button>
+        <input id="pcFilter" placeholder="filter" style="flex:1;min-width:50px">
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:4px">
+        <label class="opt" title="Clicking or arrowing onto a sound plays it"><input type="checkbox" id="pcAuto" checked> Auto preview</label>
+        <label class="opt" title="Hear the sound as the MPC60 will play it (12 bits / 40 kHz) instead of the original file"><input type="checkbox" id="pcMpc"> MPC60 preview</label>
+      </div>
+      <div class="list" id="pcList"><table id="pcFiles"></table></div>
+      
+    </div>
+  </div>
+<div id="ed"><div class="box">
+  <div class="tools">
+    <b id="edTitle" title="Wheel = zoom · Shift+drag or right-click = pan · Drag = select · Click a cut or the top strip = hear the slice · Drag a cut = move it · Double-click = delete it">Sample editor</b>
+    <button class="key" id="eBig" title="Enlarge or shrink the waveform">Enlarge</button>
+    
+  </div>
+  <canvas id="cv"></canvas>
+  <div class="tools">
+    <button class="key" id="ePlaySel">&#9654; Selection</button>
+    <button class="key" id="ePlayAll">&#9654; All</button>
+    <button class="key" id="eStop">&#9632;</button>
+    <button class="key" id="eZoomAll">Show all</button>
+    <button class="key" id="eZoomSel">Zoom selection</button>
+    <label><input type="checkbox" id="eSnap" checked> Zero crossing</label>
+    <label title="When a sound opens, the selection snaps to where the sound starts (leading silence skipped) and to the end of its tail. Nothing is cut: use &quot;Trim&quot; to keep only the selection."><input type="checkbox" id="eAuto" checked> Auto start / end</label>
+    <span class="info" id="eInfo"></span>
+  </div>
+  <div class="tools">
+    <b>Chop:</b>
+    Transients <input type="range" id="eSens" min="0" max="100" value="50"> <button class="key" id="eDetect">Detect</button>
+    Grid <input type="number" id="eGrid" value="8" min="2" max="64" style="width:50px"> <button class="key" id="eGridB">Cut</button>
+    <label><input type="checkbox" id="eAddMode"> Click = add a cut</label>
+    <button class="key" id="eLazy" title="Plays the sound: each click on the waveform (or the L key) cuts at that moment">Lazy chop &#9654;</button>
+    <span title="Each cut lands this many ms before your click (reaction time)">lead</span> <input type="number" id="eLazyOff" value="15" min="0" max="100" style="width:45px"> ms
+    <button class="key" id="eClearCuts">Clear cuts</button>
+    <span class="info" id="eCuts"></span>
+  </div>
+  <div class="tools">
+    <button class="key red" id="eToPads" title="Each slice becomes a sound NAME-01, NAME-02… (12 bits, 40 kHz), as on the MPC">Slices → pads from</button> <select id="eFirst"></select>
+    <button class="key red" id="eSelToPad" title="Trim: keeps only the selection (start and end cut), on the pad">Trim (keep selection)</button>
+  </div>
+</div></div>
+</main>
+
+
+
+<script src="app.js"></script>
+<script src="tips.js"></script>
+<script>
+"use strict";
+// Mac: ⌘ (Cmd) does what Ctrl does on Windows (Ctrl+click is a right click on a Mac),
+// and the "delete" key (Backspace) clears, as Del does on Windows.
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const modKey = ev => MAC ? ev.metaKey : ev.ctrlKey;
+const isDel = ev => ev.key === "Delete" || (MAC && ev.key === "Backspace");
+// the help texts, written for Windows, said the Mac way (also those written later)
+const macText = t => t.replace(/Ctrl\+(click|drag)/g, "⌘+$1").replace(/Ctrl\+Shift\+/g, "⇧⌘").replace(/Ctrl\+/g, "⌘").replace(/\bCtrl\b/g, "⌘")
+  .replace(/\(Explorer\)/g, "(Finder)").replace(/\bExplorer\b/g, "Finder")
+  .replace(/\bDel\b/g, "Delete").replace(/Alt\+/g, "⌥");
+const MACRE = /Ctrl|Explorer|\bDel\b|Alt\+/;
+function macLabels(root) {
+  const fixEl = e => { if (e.title && MACRE.test(e.title)) e.title = macText(e.title); };
+  if (root.nodeType === 3) { if (MACRE.test(root.nodeValue)) root.nodeValue = macText(root.nodeValue); return; }
+  if (root.nodeType !== 1) return;
+  fixEl(root); root.querySelectorAll("[title]").forEach(fixEl);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (MACRE.test(n.nodeValue)) n.nodeValue = macText(n.nodeValue);
+}
+if (MAC) {
+  for (const f of ["alert", "confirm", "prompt"]) { const o = window[f].bind(window); window[f] = (m, ...r) => o(typeof m === "string" ? macText(m) : m, ...r); }
+  document.addEventListener("DOMContentLoaded", () => {
+    macLabels(document.body);
+    new MutationObserver(ms => { for (const m of ms) {
+      if (m.type === "attributes") macLabels(m.target);
+      else if (m.type === "characterData") macLabels(m.target);
+      else m.addedNodes.forEach(macLabels); } })
+      .observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"]});
+  });
+}
+const $ = s => document.querySelector(s);
+const SQ = [0,1,2,5,8,13,18,25,32,41,50,61,72,85,98];
+const DISK_ONLY = /\/disk$/.test(location.pathname);
+let P = null, bank = 0, sel = 0, files = [], fileSel = new Set(), multi = new Set();
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+let src = null;
+
+let GRP = null;   // actions sent while set are undone together (a paste on several pads…)
+async function grouped(fn) { GRP = Math.random(); try { return await fn(); } finally { GRP = null; } }
+async function api(path, body, raw) {
+  if (body !== undefined && GRP !== null && typeof body === "object") body = {...body, _grp: GRP};
+  if (raw !== undefined && GRP !== null) path += (path.includes("?") ? "&" : "?") + "grp=" + GRP;
+  const opt = body !== undefined || raw !== undefined
+    ? {method: "POST", body: raw !== undefined ? raw : JSON.stringify(body)} : {};
+  const r = await fetch("api/" + path, opt);
+  const j = await r.json();
+  if (j.error) { const e = new Error(j.error); if (j.full) e.full = j; throw e; }
+  return j;
+}
+// A partition is full: the user picks where to go on (any partition), or null.
+function choosePart(err, what) {
+  const f = err.full;
+  return new Promise(res => {
+    const bg = document.createElement("div"); bg.className = "pfull";
+    const rows = f.parts.filter(p => p.letter !== f.full).map(p => {
+      const ok = p.free_slots >= f.need_slots && p.free_kb >= f.need_kb;
+      const why = p.free_slots < f.need_slots ? "no free slots" : p.free_kb < f.need_kb ? "not enough MB" : "";
+      return `<label class="${ok ? "" : "off"}"><input type="radio" name="pf" value="${p.letter}" ${ok ? "" : "disabled"}>
+        <b>${p.letter}</b> <span>${p.files} / ${p.max} files</span> <span>${(p.free_kb / 1024).toFixed(1)} MB free</span> <i>${why}</i></label>`;
+    }).join("");
+    bg.innerHTML = `<div class="box"><h3>Partition ${f.full} is full</h3>
+      <p>${err.message}.<br>${what}: ${f.need_slots} file(s), ${(f.need_kb / 1024).toFixed(2)} MB.<br>Pick the partition to continue on:</p>
+      <div class="plist">${rows || "<i>No other partition.</i>"}</div>
+      <div class="pbtn"><button class="key" id="pfOk" disabled>Continue here</button> <button class="key" id="pfNo">Cancel</button></div></div>`;
+    document.body.appendChild(bg);
+    const done = v => { bg.remove(); res(v); };
+    bg.querySelectorAll("input").forEach(i => i.onchange = () => bg.querySelector("#pfOk").disabled = false);
+    bg.querySelector("#pfOk").onclick = () => done(bg.querySelector("input:checked")?.value || null);
+    bg.querySelector("#pfNo").onclick = () => done(null);
+  });
+}
+function say(t, err) { const m = $("#msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
+function fail(e) { say(e.message || String(e), true); console.error(e); }
+async function fetchAB(url) {
+  if (AC.state === "suspended") await AC.resume();
+  const r = await fetch(url);
+  if (!r.ok) { let m = "erreur"; try { m = (await r.json()).error; } catch (e) {} throw new Error(m); }
+  return AC.decodeAudioData(await r.arrayBuffer());
+}
+function startNode(ab, pan, delay) {
+  const n = AC.createBufferSource(); n.buffer = ab;
+  if (pan === undefined || pan === 50) n.connect(AC.destination);
+  else {   // the pad's Pan: 0 = left, 50 = centre, 100 = right (on a stereo sound: a balance)
+    const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (pan - 50) / 50));
+    n.connect(p); p.connect(AC.destination);
+  }
+  n.start(delay ? AC.currentTime + delay : 0); return n;
+}
+// The preview channel (disk list, editor, effects): one sound at a time.
+let preview = null;   // {node, t0, head: {key, start, ratio}}
+async function playUrl(url, head) {
+  try {
+    const ab = await fetchAB(url);
+    if (preview) { try { preview.node.stop(); } catch (e) {} }
+    const node = startNode(ab);
+    preview = {node, t0: AC.currentTime, head};
+    node.onended = () => { if (preview && preview.node === node) { preview = null; if (E.lazy) { E.lazy = null; $("#eLazy").classList.remove("red"); } draw(); } };
+    if (head) animate();
+  } catch (e) { fail(e); }
+}
+// Pad voices: as the MPC60 plays them, several at once; a pad stops others only
+// as its settings say: Poly MONO / NOTE OFF its own note, MutGrp MG1-4 the other
+// notes of the group (MPC60XL), a note in MutGrp or CtlGrp that note (3.15's Cutoff).
+let voices = [];      // {node, note, mg, t0, head}
+function stopAudio() {
+  if (preview) { try { preview.node.stop(); } catch (e) {} preview = null; }
+  for (const v of voices) { try { v.node.stop(); } catch (e) {} }
+  voices = [];
+}
+const noteOf = v => v >= 0x23 ? 35 + v - 0x23 : null;
+const mgOf = v => v >= 0x1e && v <= 0x21 ? v : null;
+
+// ------------------------------------------------------------ disk
+async function loadState() {
+  padBufs.clear();   // the disk may have changed under the same names
+  const s = await api("state");
+  $("#cRaw").checked = !!s.raw_conv;
+  $("#imgpath").value = s.image || s.default_image || "";
+  const part = $("#part"), keep = part.value;
+  part.innerHTML = "";
+  for (const p of s.parts) part.add(new Option(`${p.letter === "*" ? "floppy" : p.letter}  (${p.files} / ${p.max || 224})`, p.letter));
+  if (keep && [...part.options].some(o => o.value === keep)) part.value = keep;
+  const ep = $("#expPart"), ek = ep.value; ep.innerHTML = "";
+  for (const p of s.parts) ep.add(new Option(p.letter === "*" ? "floppy" : p.letter, p.letter));
+  if (ek && [...ep.options].some(o => o.value === ek)) ep.value = ek;
+  if (!s.image) say("Open the disk image (HD0.ISO) to start.");
+  await loadFiles();
+  return s;
+}
+async function loadFiles() {
+  const part = $("#part").value;
+  if (!part) { $("#files").innerHTML = ""; return; }
+  const r = await api("files?part=" + encodeURIComponent(part));
+  files = r.files; $("#free").textContent = `${(r.free_kb / 1024).toFixed(1)} MB free`;
+  drawFiles();
+}
+let diskFocus = false, fileAnchor = null;
+function visibleFiles() { const f = $("#filter").value.toUpperCase(); return files.filter(x => !f || x.name.includes(f)); }
+function playFile(name) { playUrl(`api/play?part=${$("#part").value}&name=${encodeURIComponent(name)}`); }
+function fileStep(d) {   // arrows in the disk list
+  const vis = visibleFiles(); if (!vis.length) return;
+  let i = vis.findIndex(y => y.name === fileAnchor); i = i < 0 ? 0 : Math.max(0, Math.min(vis.length - 1, i + d));
+  const x = vis[i]; fileSel = new Set([x.name]); fileAnchor = x.name; drawFiles();
+  const row = [...$("#files").rows].find(tr => tr.dataset.name === x.name); if (row) row.scrollIntoView({block: "nearest"});
+  if (x.ext === "SND") playFile(x.name);
+}
+function drawFiles() {
+  const f = $("#filter").value.toUpperCase(), t = $("#files");
+  t.innerHTML = "";
+  for (const x of files) {
+    if (f && !x.name.includes(f)) continue;
+    const tr = t.insertRow();
+    tr.draggable = true;
+    tr.dataset.name = x.name;
+    if (fileSel.has(x.name)) tr.className = "sel";
+    tr.insertCell().textContent = x.name;
+    tr.insertCell().textContent = x.ext === "SND" ? `${x.seconds.toFixed(2)} s ${x.stereo ? "stereo" : "mono"}${x.tune ? " T" + x.tune : ""}` : x.ext;
+    const c = tr.insertCell(); c.textContent = x.kb + " KB"; c.style.textAlign = "right";
+    tr.onclick = ev => {
+      diskFocus = true;
+      if (ev.shiftKey && fileAnchor) {          // Shift+click: all files in between
+        const vis = visibleFiles().map(y => y.name), a = vis.indexOf(fileAnchor), b = vis.indexOf(x.name);
+        if (a >= 0 && b >= 0) { fileSel = new Set(vis.slice(Math.min(a, b), Math.max(a, b) + 1)); drawFiles(); return; }
+      }
+      if (!modKey(ev)) fileSel.clear();
+      fileSel.has(x.name) && modKey(ev) ? fileSel.delete(x.name) : fileSel.add(x.name);
+      fileAnchor = x.name;
+      drawFiles();
+      if (x.ext === "SND" && !modKey(ev)) playFile(x.name);
+    };
+    tr.ondblclick = () => { if (x.ext === "PGM" || x.ext === "APS") openPgm(x.name);
+      if (x.ext === "SEQ" || x.ext === "ALL") window.open(`grid.html?part=${encodeURIComponent($("#part").value)}&name=${encodeURIComponent(x.name)}`, "mpc60grid", "width=1400,height=820"); };
+    tr.ondragstart = ev => {
+      const names = fileSel.has(x.name) ? [...fileSel] : [x.name];
+      ev.dataTransfer.setData("text/plain", "mpc60:" + JSON.stringify({part: $("#part").value, names}));
+      ev.dataTransfer.effectAllowed = "copy";
+    };
+  }
+}
+async function openImage() {
+  try { say("Opening the image… (a card over USB can take a few seconds the first time)");
+    await api("open", {path: $("#imgpath").value}); await loadState(); await loadProgram(); say("Image opened."); }
+  catch (e) { fail(e); }
+}
+// files dropped from the PC (folders too)
+async function dropped(dt) {
+  const out = [];
+  const walk = async (entry) => {
+    if (entry.isFile) out.push(await new Promise((res, rej) => entry.file(res, rej)));
+    else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      let batch;
+      do { batch = await new Promise((res, rej) => rd.readEntries(res, rej)); for (const e of batch) await walk(e); }
+      while (batch.length);
+    }
+  };
+  const items = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (items.length) { for (const e of items) await walk(e); }
+  else out.push(...dt.files);
+  return out.filter(f => /\.(wav|aiff?|snd|pgm|aps|seq)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+}
+// Files dragged from the disk list of the other window (another partition): copied here.
+async function copyBetween(j) {
+  const part = $("#part").value;
+  if (j.part === part) return say("Same partition: open another partition in this window to copy there.", true);
+  const pg = j.names.filter(n => /\.PGM$/i.test(n));
+  if (!confirm(`Copy ${j.names.length} file(s) from partition ${j.part} to partition ${part}?\n\n` + j.names.slice(0, 20).join("\n") + (j.names.length > 20 ? "\n…" : "")
+    + (pg.length ? "\n\nThe program's sounds are copied with it." : "")
+    + "\n\nA program or sequence with the same name is replaced; a different sound with the same name is renumbered.\nAn undo file is made first.")) return;
+  try {
+    say("Copying…");
+    let to = part, r;
+    for (;;) {
+      try { r = await api("copy", {from: j.part, to, names: j.names}); break; }
+      catch (e) {
+        if (!e.full) throw e;
+        const L = await choosePart(e, "The copied files");
+        if (!L) return say("Copy cancelled: nothing was written.");
+        to = L;
+      }
+    }
+    if (to !== part) { $("#part").value = to; await loadState(); }
+    await loadFiles(); await loadProgram(true);
+    const rn = Object.entries(r.renamed);
+    say(`${r.copied.length} file(s) copied to ${to}` + (r.skipped ? ` · ${r.skipped} already there, identical` : "")
+      + (rn.length ? ` · renamed: ${rn.map(([a, b]) => a + " → " + b).join(", ")}` : "") + ".");
+  } catch (e) { fail(e); }
+}
+function setupDrop() {
+  const d = $("#drop"), list = $(".disk .list");
+  for (const el of [d, list]) {
+    el.ondragover = ev => { const ty = [...ev.dataTransfer.types];
+      if (ty.includes("Files") || ty.includes("text/plain")) { ev.preventDefault(); d.classList.add("over"); } };
+    el.ondragleave = () => d.classList.remove("over");
+    el.ondrop = async ev => {
+      ev.preventDefault(); d.classList.remove("over");
+      const t = ev.dataTransfer.getData("text/plain") || "";
+      if (t.startsWith("mpc60:")) return copyBetween(JSON.parse(t.slice(6)));
+      if (t.startsWith("mpc60fs:")) return say("PC samples are dragged onto the pads: they are written with the program, on export.", true);
+      const fs = await dropped(ev.dataTransfer);
+      if (!fs.length) return say("No WAV / MPC file in this drop.", true);
+      const part = $("#part").value;
+      if (!confirm(`Write ${fs.length} file(s) to partition ${part}?\n\n` + fs.slice(0, 20).map(f => f.name).join("\n") + (fs.length > 20 ? "\n…" : "")
+        + "\n\nAn undo file is made first.")) return;
+      let n = 0, first = true, part2 = part, stop = false;
+      const where = {};
+      for (const f of fs) {
+        say(`Writing ${n + 1}/${fs.length}: ${f.name}…`);
+        for (;;) {
+          try {
+            await api(`upload?part=${part2}&name=${encodeURIComponent(f.name)}&first=${first ? 1 : 0}`, undefined, await f.arrayBuffer());
+            first = false; n++; where[part2] = (where[part2] || 0) + 1;
+            break;
+          } catch (e) {
+            if (!e.full) { fail(e); stop = true; break; }
+            const L = await choosePart(e, `${fs.length - n} more file(s) to write, the next one`);
+            if (!L) { stop = true; break; }
+            part2 = L; first = true;
+          }
+        }
+        if (stop) break;
+      }
+      say(`${n} file(s) written: ` + Object.entries(where).map(([k, v]) => `${v} in ${k}`).join(", ") + (n < fs.length ? ` (${fs.length - n} not written)` : "") + ".");
+      if (part2 !== part && [...$("#part").options].some(o => o.value === part2)) $("#part").value = part2;
+      await loadState();
+      await loadFiles();
+    };
+  }
+}
+
+// ------------------------------------------------------------ program
+const noteOpts = (sel, withGroups) => {
+  sel.innerHTML = "";
+  sel.add(new Option("--/OFF", 0x22));
+  if (withGroups) for (let g = 1; g <= 4; g++) sel.add(new Option(`MG${g}`, 0x1d + g));
+  for (let n = 35; n <= 98; n++) sel.add(new Option(String(n), 0x23 + n - 35));
+};
+function setupParams() {
+  for (const s of document.querySelectorAll("select[data-f=attack],select[data-f=decay],select[data-f=vel_attack],select[data-f=vel_softst]"))
+    for (const v of SQ) s.add(new Option(v, v));
+  for (const s of document.querySelectorAll("select.cut")) noteOpts(s, true);
+  for (const s of document.querySelectorAll("select.vnote")) noteOpts(s, false);
+  for (const el of document.querySelectorAll("[data-f]")) {
+    el.onchange = async () => {
+      const val = Math.round(Number(el.value) / Number(el.dataset.x || 1));   // (data-x: shown x stored, Rate in ms)
+      if (!multi.size && val === P.pads[sel][el.dataset.f]) return;   // nothing changed
+      try {
+        await grouped(async () => { for (const p of [sel, ...multi]) await api("set", {pad: p, fields: {[el.dataset.f]: val}}); });
+        await loadProgram(true);
+        if (multi.size) say(`${el.dataset.f} set on ${multi.size + 1} pads.`);
+        if (["tune","attack","decay","dcymd","level","pan","offset","offset2","vmode","vnote1","vnote2","bend","bend_rate"].includes(el.dataset.f)) playPad(sel);
+      } catch (e) { fail(e); }
+    };
+    let timer = null;
+    el.addEventListener("wheel", ev => {           // the wheel moves the value, like the data wheel
+      ev.preventDefault();
+      const up = ev.deltaY < 0;
+      if (el.tagName === "SELECT") {
+        const i = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + (up ? 1 : -1)));
+        el.selectedIndex = i;
+      } else {
+        const st = (ev.shiftKey ? 10 : 1) * Number(el.step || 1), mn = Number(el.min), mx = Number(el.max);
+        el.value = Math.max(mn, Math.min(mx, Number(el.value) + (up ? st : -st)));
+      }
+      clearTimeout(timer); timer = setTimeout(() => el.onchange(), 250);
+    }, {passive: false});
+  }
+}
+async function loadProgram(keepMsg) {
+  try {
+    P = await api("program");
+  } catch (e) { return fail(e); }
+  $("#pgmName").value = P.name;
+  for (const b of ["#bUndo", "#bUndo2"]) $(b).title = P.undo ? `Undo: ${P.undo.label} (Ctrl+Z)` : "Nothing to undo";
+  $("#bRedo").title = P.redo ? `Redo: ${P.redo.label} (Ctrl+Y)` : "Nothing to redo";
+  $("#pgmPart").textContent = P.part ? (P.part === "*" ? "floppy" : `partition ${P.part}`) : "new";
+  if (P.part && !$("#expPart").dataset.touched && [...$("#expPart").options].some(o => o.value === P.part)) $("#expPart").value = P.part;
+  const g = P.gauge, pct = 100 * g.samples / g.cap;
+  $("#gaugeTxt").textContent = `Sample memory: ${(g.samples / 40000).toFixed(1)} s / ${(g.cap / 40000).toFixed(1)} s (${pct.toFixed(0)} %) · ${g.sounds} sound(s)`
+    + (g.missing.length ? ` · ${g.missing.length} missing` : "") + (pct > 100 ? "  TOO BIG for the MPC60!" : "");
+  const ge = $("#gauge"); ge.className = "gauge" + (pct > 100 ? " over" : pct > 90 ? " warn" : "");
+  ge.firstChild.style.width = Math.min(100, pct) + "%";
+  drawPads(); showPad();
+  requestAnimationFrame(fitWave);
+  const fs = $("#eFirst"); if (!fs.options.length) for (let p = 0; p < 64; p++) fs.add(new Option(P.pads[p].label, p));
+}
+function drawPads() {
+  const el = $("#pads"); el.innerHTML = "";
+  for (let r = 3; r >= 0; r--) for (let c = 0; c < 4; c++) {
+    const i = r * 4 + c, p = bank * 16 + i, d = P.pads[p];
+    const div = document.createElement("div");
+    div.className = "pad" + (p === sel ? " sel" : multi.has(p) ? " msel" : "") + (!d.sound ? " empty" : "") + (d.missing ? " missing" : "") + (d.new ? " new" : "");
+    div.innerHTML = `<div class="lab"><span>${d.label} · ${d.note}</span></div><div class="nm"></div><span class="led"></span>`;
+    div.querySelector(".nm").textContent = d.sound || "(empty)";
+    div.title = d.missing ? "This sound is not on the disk" : "";
+    div.draggable = true;
+    div.onpointerdown = ev => {              // touch screen / pen: plays on contact, several fingers at once
+      if (ev.pointerType === "mouse") return;
+      ev.preventDefault(); lastTouch = performance.now(); touchHit(p, div);
+    };
+    div.oncontextmenu = ev => { if (performance.now() - lastTouch < 1500) ev.preventDefault(); };
+    div.onclick = ev => {
+      if (performance.now() - lastTouch < 800) return;   // the click after a touch: already played
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      if (ev.shiftKey) {                     // Shift+click: all pads between the anchor pad and this one
+        if (anchor === null) anchor = sel;
+        const a = Math.min(anchor, p), b = Math.max(anchor, p);
+        multi = new Set(); for (let i = a; i <= b; i++) if (i !== p) multi.add(i);
+        sel = p; drawPads(); showPad(); return;
+      }
+      if (modKey(ev)) {         // Ctrl+click (⌘+click on a Mac): adds or removes a pad
+        anchor = p;
+        const set = new Set([sel, ...multi]);
+        if (set.has(p) && set.size > 1) { set.delete(p); if (p === sel) sel = [...set][0]; }
+        else { set.add(p); sel = p; }
+        set.delete(sel); multi = set; drawPads(); showPad(); return;
+      }
+      multi.clear(); sel = p; anchor = p; drawPads(); showPad(); if (d.sound) playPad(p);
+    };
+    div.ondragstart = ev => ev.dataTransfer.setData("text/plain", "mpc60pad:" + p);
+    div.ondragover = ev => { ev.preventDefault(); div.classList.add("over"); };
+    div.ondragleave = () => div.classList.remove("over");
+    div.ondrop = ev => { ev.preventDefault(); div.classList.remove("over"); dropOnPad(ev, p); };
+    el.appendChild(div);
+  }
+  prefetchBank();
+}
+let anchor = null;   // the pad a Shift+click range starts from
+// Finger drumming on a touch screen: the pad sounds at the touch (from a cache of
+// rendered pads), it is selected at once, its settings and waveform follow when
+// the fingers rest.
+let lastTouch = -1e9, touchTimer = null;
+function touchHit(p, div) {
+  if (AC.state === "suspended") AC.resume();
+  playPad(p);
+  div.classList.add("hit"); setTimeout(() => div.classList.remove("hit"), 90);
+  if (sel !== p || multi.size) {
+    sel = p; anchor = p; multi.clear();
+    for (const el of $("#pads").children) el.classList.remove("sel", "msel");
+    div.classList.add("sel");
+  }
+  clearTimeout(touchTimer); touchTimer = setTimeout(() => showPad(), 400);
+}
+const padBufs = new Map();   // JSON of the pad (sound + settings) -> Promise<AudioBuffer>
+function padBuffer(p) {
+  const d = P.pads[p], sig = p + JSON.stringify(d);
+  let b = padBufs.get(sig);
+  if (!b) {
+    b = fetchAB(`api/playpad?pad=${p}&t=${Date.now()}`);
+    padBufs.set(sig, b);
+    if (padBufs.size > 128) padBufs.delete(padBufs.keys().next().value);
+    b.catch(() => padBufs.delete(sig));
+  }
+  return b;
+}
+let prefetchRun = 0;
+async function prefetchBank() {   // the pads of the bank shown, rendered ahead: the first hit is instant
+  const run = ++prefetchRun;
+  await new Promise(r => setTimeout(r, 300));
+  for (let i = 0; i < 16 && P; i++) {
+    if (run !== prefetchRun) return;
+    const p = bank * 16 + i, d = P.pads[p];
+    if (d && d.sound && !d.missing) { try { await padBuffer(p); } catch (e) {} }
+  }
+}
+async function dropOnPad(ev, p) {
+  GRP = Math.random();
+  try {
+    const t = ev.dataTransfer.getData("text/plain");
+    if (t.startsWith("mpc60pad:")) {
+      const a = Number(t.slice(9)); if (a !== p) { await api("swap", {a, b: p}); say(`${P.pads[a].label} ⇄ ${P.pads[p].label}`); }
+    } else if (t.startsWith("mpc60:")) {
+      const j = JSON.parse(t.slice(6));
+      const snds = j.names.filter(n => n.toUpperCase().endsWith(".SND"));
+      for (let k = 0; k < snds.length && p + k < 64; k++) await api("assign", {pad: p + k, part: j.part, name: snds[k]});
+      if (snds.length > 1) say(`${snds.length} sounds placed from ${P.pads[p].label}.`);
+      const pgm = j.names.find(n => n.toUpperCase().endsWith(".PGM")); if (pgm && !snds.length) await openPgm(pgm, j.part);
+    } else if (t.startsWith("mpc60fs:")) {
+      await pcToPads(JSON.parse(t.slice(8)).items, p);
+    } else {
+      const fs = (await dropped(ev.dataTransfer)).filter(f => /\.(wav|aiff?|snd)$/i.test(f.name));
+      let k = 0;
+      for (const f of fs) {
+        if (p + k > 63) break;
+        say(`Converting to 12 bits / 40 kHz: ${f.name}…`);
+        await api(`pool_upload?name=${encodeURIComponent(f.name)}&pad=${p + k}`, undefined, await f.arrayBuffer());
+        k++;
+      }
+      if (k) say(`${k} sound(s) converted and placed from ${P.pads[p].label} (written to the disk on export).`);
+    }
+    sel = p; await loadProgram(true); playPad(p);
+  } catch (e) { fail(e); } finally { GRP = null; }
+}
+// The Effects window follows the selected pad and asks for a reload after a print.
+const BC = "BroadcastChannel" in window ? new BroadcastChannel("mpc60") : null;
+if (BC) BC.onmessage = ev => {
+  const m = ev.data || {};
+  if (m.type === "reload") loadProgram(true).then(() => { if (m.pad !== undefined && !DISK_ONLY) { sel = m.pad; bank = sel >> 4; multi.clear(); drawPads(); showPad(); playPad(sel); } });
+  if (m.type === "hello" && !DISK_ONLY && P) BC.postMessage({type: "sel", pad: sel});
+  if (m.type === "pick" && !DISK_ONLY && P) { sel = m.pad; multi.clear(); bank = sel >> 4; drawPads(); showPad(); }
+};
+function showPad() {
+  const d = P.pads[sel];
+  if (BC && !DISK_ONLY) BC.postMessage({type: "sel", pad: sel});
+  $("#padTitle").textContent = `Pad ${d.label} · note ${d.note}` + (multi.size ? `  + ${multi.size} pad(s)` : "");
+  $("#s1Title").textContent = $("#fxTitle").textContent = `Pad ${d.label}`;
+  $("#padSound").textContent = " · " + (d.sound || "empty");
+  $("#padInfo").textContent = d.missing ? "  (not on the disk)" : d.new ? "  (new, written on export)" : "";
+  for (const el of document.querySelectorAll("[data-f]")) if (d[el.dataset.f] !== undefined) el.value = d[el.dataset.f] * Number(el.dataset.x || 1);
+  const vm = Number(d.vmode || 0);                 // Sounds 1: SIMULT lines (Also play + Offset) / switch lines
+  for (const el of document.querySelectorAll("#s1 .vsw")) el.style.visibility = vm >= 2 ? "" : "hidden";
+  for (const el of document.querySelectorAll("#s1 .sim")) el.style.visibility = vm === 1 ? "" : "hidden";
+  for (const el of document.querySelectorAll("#s1 .usel")) el.textContent = vm === 1 ? "Also play:" : "use:";
+  for (const el of document.querySelectorAll("#s1 select.vnote")) el.disabled = vm === 0;
+  $("#s1").classList.toggle("normal", vm === 0);
+  $("#s1").classList.toggle("simult", vm === 1);   // NORMAL: nothing more to set, as on the MPC60
+  openEditor().catch(fail);
+}
+async function playPad(p, late = 0, solo = false) {
+  const d = P.pads[p]; if (!d || !d.sound || d.missing) return;
+  if (!solo && Number(d.vmode) === 1)            // SIMULT: its "Also play" sounds, each its Offset later (in the 60's ticks)
+    for (const [v, ms] of [[d.vnote1, d.offset], [d.vnote2, d.offset2]]) {
+      const q = v >= 35 && v <= 98 ? P.pads.findIndex(x => x.note === v) : -1;
+      if (q >= 0 && q !== p) playPad(q, Math.round((ms || 0) * 384 / 1000) / 384, true);
+    }
+  let ab;
+  try { if (AC.state === "suspended") await AC.resume(); ab = await padBuffer(p); } catch (e) { return fail(e); }
+  const mg = mgOf(d.cut1), cuts = [noteOf(d.cut1), noteOf(d.cut2)].filter(n => n !== null);
+  voices = voices.filter(v => {
+    const stop = (d.poly !== 0 && v.note === d.note) || cuts.includes(v.note) || (mg !== null && v.mg === mg && v.note !== d.note);
+    if (stop) { try { v.node.stop(); } catch (e) {} }
+    return !stop;
+  });
+  const node = startNode(ab, d.pan, late);
+  if (d.bend && d.bend_rate) {                    // Bend: starts off pitch, glides back (in semitones) over Rate x 10 ms
+    const t = AC.currentTime + late, r = node.playbackRate;
+    r.setValueAtTime(Math.pow(2, d.bend / 12), t);
+    r.exponentialRampToValueAtTime(1, t + d.bend_rate / 100);
+  }
+  const v = {node, note: d.note, mg, t0: AC.currentTime + late,
+             head: {key: d.key, start: 0, ratio: Math.pow(2, ((E.key === d.key ? E.tune : 0) + d.tune) / 120)}};
+  voices.push(v);
+  node.onended = () => { voices = voices.filter(x => x !== v); draw(); };
+  animate();
+  const i = p - bank * 16; if (i >= 0 && i < 16) {
+    const el = $("#pads").children[(3 - (i >> 2)) * 4 + (i & 3)];
+    if (el) { el.classList.add("playing"); setTimeout(() => el.classList.remove("playing"), 180); }
+  }
+}
+async function openPgm(name, part, idx) {
+  part = part || $("#part").value;
+  try {
+    const r = await api("pgm_open", {part, name, idx});
+    if (r && r.choose) {                       // a .APS with several programs
+      const list = r.choose.map((p, i) => `${i + 1}. ${p.name} (${p.used} pads)`).join("\n");
+      const k = Number(prompt(`${name} holds several programs:\n${list}\n\nNumber to open:`, "1"));
+      if (!k || !r.choose[k - 1]) return;
+      return openPgm(name, part, r.choose[k - 1].idx);
+    }
+    sel = 0; await loadProgram(); say(`${name} opened.`);
+  } catch (e) { fail(e); }
+}
+
+// ------------------------------------------------------------ sample editor
+const E = {key: null, ch: [], pk: null, len: 0, v0: 0, v1: 0, a: 0, b: 0, cuts: [], drag: null, lazy: null};
+const soundCache = new Map();
+// A sound for the editor: its samples as raw int16 (no size limit: a long
+// WAV is drawn whole, then cut), and min/max peaks per block of PK samples
+// so the whole-sound view draws fast however long it is.
+const PK = 256;
+function peaks(d) {
+  const nb = Math.ceil(d.length / PK), mn = new Int16Array(nb), mx = new Int16Array(nb);
+  for (let b = 0; b < nb; b++) {
+    let lo = 4096, hi = -4096; const e = Math.min(d.length, (b + 1) * PK);
+    for (let i = b * PK; i < e; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    mn[b] = lo; mx[b] = hi;
+  }
+  return {mn, mx};
+}
+async function loadSound(key) {
+  const info = await api("sound?meta=1&key=" + encodeURIComponent(key));
+  const r = await fetch("api/pcm?key=" + encodeURIComponent(key));
+  if (!r.ok) throw new Error("unreadable sound");
+  const all = new Int16Array(await r.arrayBuffer()), n = info.stereo ? 2 : 1, len = all.length / n;
+  const ch = []; for (let k = 0; k < n; k++) ch.push(all.subarray(k * len, (k + 1) * len));
+  const s = {name: info.name, tune: info.tune, ch, pk: ch.map(peaks)};
+  soundCache.set(key, s);
+  let big = 0; for (const [k, v] of [...soundCache].reverse()) { big += v.ch[0].length * v.ch.length;
+    if (big > 40e6 && k !== key) soundCache.delete(k); }      // keep ~80 Mo of sounds at most
+  return s;
+}
+function fmtT(n) {   // samples -> "1:23.456" past a minute, else "12.345 s"
+  const t = n / 40000;
+  return t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0")}` : `${t.toFixed(3)} s`;
+}
+let animating = false;
+function heads() {   // play heads on the editor's sound: [sample position]
+  const out = [];
+  const pos = (t0, h) => Math.round(h.start + (AC.currentTime - t0) * 40000 * h.ratio);
+  if (preview && preview.head && preview.head.key === E.key) out.push(pos(preview.t0, preview.head));
+  for (const v of voices) if (v.head.key === E.key) out.push(pos(v.t0, v.head));
+  return out.filter(x => x >= 0 && x <= E.len);
+}
+function animate() {
+  if (animating) return;
+  animating = true;
+  const tick = () => { draw(); if (heads().length || (preview && preview.head) || voices.length) requestAnimationFrame(tick); else { animating = false; draw(); } };
+  requestAnimationFrame(tick);
+}
+async function openEditor() {
+  const d = P.pads[sel];
+  if (!d.key || d.missing) { E.key = null; E.ch = []; E.pk = null; E.len = 0; $("#edTitle").textContent = `Sample editor — pad ${d.label}: no sound`; draw(); return; }
+  if (d.key === E.key) return;
+  let s = soundCache.get(d.key);
+  if (!s) {
+    $("#edTitle").textContent = `Editor: loading ${d.sound || "sound"}…`;
+    s = await loadSound(d.key);
+  }
+  if (P.pads[sel].key !== d.key) return;     // another pad was picked meanwhile
+  E.key = d.key; E.name = s.name; E.tune = s.tune || 0;
+  E.ch = s.ch; E.pk = s.pk;
+  cutHist = []; cutRedo = [];
+  E.len = E.ch[0].length; E.v0 = 0; E.v1 = E.len; E.a = 0; E.b = E.len; E.cuts = []; E.slice = null;
+  if ($("#eAuto").checked) {
+    const [a, b] = soundBounds(E.ch);
+    if (a > 0 || b < E.len) {
+      E.a = a; E.b = b;
+      const ms = n => (n / 40).toFixed(n < 4000 ? 1 : 0) + " ms";
+      say(`${s.name}: ` + [a > 0 ? `${ms(a)} of silence at the start` : "", b < E.len ? `${ms(E.len - b)} of silence at the end` : ""].filter(Boolean).join(", ")
+          + " · the selection is snapped to the sound: \"Trim\" to keep only it.");
+    }
+  }
+  $("#edTitle").textContent = `Editor: ${s.name} — ${fmtT(E.len)}${E.len * E.ch.length > 26.2 * 40000 ? " (too long for the MPC as it is: chop it)" : ""} ${E.ch.length > 1 ? "stereo" : "mono"} — 12 bits / 40 kHz (pad ${d.label})`;
+  $("#eFirst").value = sel;
+  draw();
+}
+// Where the sound really starts and ends, in samples (12 bit: ±2048). Start: the
+// first sample above 1/60 of the peak (-36 dB), moved back 1 ms and onto the
+// zero crossing before it, so the attack is whole. End: the last 10 ms block
+// above 1/500 of the peak (-54 dB, the 12-bit floor for a loud sound), plus
+// 10 ms (above twice the hiss, when the recording has some). A silence shorter than 2 ms at the start, 10 ms at the end, is kept.
+function soundBounds(ch) {
+  const len = ch[0].length, n = ch.length;
+  const env = i => { let m = 0; for (let k = 0; k < n; k++) { const v = Math.abs(ch[k][i]); if (v > m) m = v; } return m; };
+  let peak = 0; for (let i = 0; i < len; i++) { const v = env(i); if (v > peak) peak = v; }
+  if (peak < 8) return [0, len];
+  const t0 = Math.max(3, peak / 60), t1 = Math.max(3, peak / 500), W = 400;
+  let a = 0; while (a < len && env(a) <= t0) a++;
+  a = Math.max(0, a - 40);
+  for (let k = a, lim = Math.max(1, a - 400); k >= lim; k--) {   // back to a zero crossing (or a near-silent sample)
+    const c = ch[0];
+    if (Math.abs(c[k]) <= 1 || (c[k - 1] <= 0) !== (c[k] <= 0)) { a = k; break; }
+  }
+  if (a < 80) a = 0;
+  const wmax = [];   // the loudest sample of each 10 ms block
+  for (let w = 0; w < len; w += W) { let m = 0; for (let i = w; i < Math.min(len, w + W); i++) { const v = env(i); if (v > m) m = v; } wmax.push(m); }
+  const floor = wmax.reduce((x, y) => Math.min(x, y), 1e9);                   // hiss / noise of the recording, if it has a quiet part
+  const t2 = floor < peak / 100 ? Math.max(t1, floor * 2) : t1;
+  let b = len;
+  for (let k = wmax.length - 1; k >= 0; k--) if (wmax[k] > t2) { b = Math.min(len, (k + 2) * W); break; }
+  if (len - b < W) b = len;
+  if (b <= a) return [0, len];
+  return [a, b];
+}
+const cv = () => $("#cv");
+function x2s(x) { const c = cv(); return Math.round(E.v0 + (x / c.clientWidth) * (E.v1 - E.v0)); }
+function s2x(s) { const c = cv(); return (s - E.v0) / (E.v1 - E.v0) * c.width; }
+function snap(i) {
+  i = Math.max(0, Math.min(E.len, i));
+  if (!$("#eSnap").checked) return i;
+  const c = E.ch[0], w = 400;
+  let best = i, bd = 1e9;
+  for (let k = Math.max(1, i - w); k < Math.min(E.len, i + w); k++)
+    if ((c[k - 1] <= 0 && c[k] > 0) || (c[k - 1] >= 0 && c[k] < 0)) { const dd = Math.abs(k - i); if (dd < bd) { bd = dd; best = k; } }
+  return best;
+}
+function draw() {
+  const c = cv(), dpr = window.devicePixelRatio || 1;
+  c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
+  const g = c.getContext("2d"), W = c.width, H = c.height, n = E.ch.length, lane = H / Math.max(1, n);
+  g.fillStyle = "#b8cc52"; g.fillRect(0, 0, W, H);
+  if (!E.len) { g.fillStyle = "#4c5c1f"; g.font = `${13 * dpr}px "Segoe UI", system-ui, sans-serif`; g.fillText("No sound on this pad: drag a WAV or a disk sound onto it.", 14 * dpr, H / 2); $("#eInfo").textContent = ""; $("#eCuts").textContent = ""; return; }
+  // selection
+  g.fillStyle = "#1e2a0e10"; g.fillRect(s2x(E.a), 0, s2x(E.b) - s2x(E.a), H);
+  const span = E.v1 - E.v0;
+  for (let k = 0; k < n; k++) {
+    const d = E.ch[k], mid = lane * k + lane / 2, sc = lane / 2 / 2048 * 0.95;
+    g.strokeStyle = "#1e2a0e33"; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
+    g.strokeStyle = "#1c260c"; g.fillStyle = "#1c260c"; g.beginPath();
+    if (span / W > 2) {
+      for (let x = 0; x < W; x++) {
+        const s0 = Math.floor(E.v0 + x * span / W), s1 = Math.max(s0 + 1, Math.floor(E.v0 + (x + 1) * span / W));
+        let mn = 4096, mx = -4096;
+        if (s1 - s0 > 4 * PK && E.pk) {   // long span: whole blocks from the peaks, the edges sample by sample
+          const pk = E.pk[k], b0 = Math.ceil(s0 / PK), b1 = Math.floor(Math.min(s1, E.len) / PK);
+          for (let b = b0; b < b1; b++) { if (pk.mn[b] < mn) mn = pk.mn[b]; if (pk.mx[b] > mx) mx = pk.mx[b]; }
+          for (let i = s0; i < b0 * PK; i++) { const v = d[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+          for (let i = b1 * PK; i < s1 && i < E.len; i++) { const v = d[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+        } else
+        for (let i = s0; i < s1 && i < E.len; i++) { const v = d[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+        if (mn > mx) continue;
+        g.moveTo(x + .5, mid - mx * sc); g.lineTo(x + .5, mid - mn * sc + 1);
+      }
+      g.stroke();
+    } else {
+      for (let i = Math.max(0, Math.floor(E.v0)); i <= Math.min(E.len - 1, Math.ceil(E.v1)); i++) {
+        const x = s2x(i), y = mid - d[i] * sc; i === Math.max(0, Math.floor(E.v0)) ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      g.stroke();
+      if (span < W / 6) for (let i = Math.max(0, Math.floor(E.v0)); i <= Math.min(E.len - 1, Math.ceil(E.v1)); i++)
+        g.fillRect(s2x(i) - 2, mid - d[i] * sc - 2, 4, 4);
+    }
+  }
+  // cuts, with a strip on top: click a slice there (or click a cut line) to hear it
+  if (E.cuts.length) {
+    const SH = STRIP * dpr;
+    g.fillStyle = "rgba(30,42,14,0.10)"; g.fillRect(0, 0, W, SH);
+    if (E.slice) { const x0 = Math.max(0, s2x(E.slice[0])), x1 = Math.min(W, s2x(E.slice[1]));
+      g.fillStyle = "rgba(150,30,20,0.16)"; g.fillRect(x0, 0, x1 - x0, H);
+      g.fillStyle = "rgba(150,30,20,0.45)"; g.fillRect(x0, 0, x1 - x0, SH); }
+  }
+  g.strokeStyle = "#8e1f14"; g.fillStyle = "#8e1f14"; g.font = `600 ${11 * dpr}px Consolas, monospace`;
+  E.cuts.forEach((s, i) => { const x = s2x(s); if (x < -5 || x > W + 5) return; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.fillText("\u25B6" + String(i + 1).padStart(2, "0"), x + 3, 12 * dpr); });
+  // start / end
+  for (const hp of heads()) { const x = s2x(hp); g.strokeStyle = "#c22a1c"; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; }
+  for (const [s, col] of [[E.a, "#1d5a17"], [E.b, "#b3261a"]]) { const x = s2x(s); g.strokeStyle = col; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; }
+  const ms = s => s >= 400000 ? fmtT(s) : (s / 40).toFixed(2) + " ms";
+  $("#eInfo").textContent = `Start ${E.a} (${ms(E.a)}) · End ${E.b} (${ms(E.b)}) · Length ${E.b - E.a} (${ms(E.b - E.a)}) · Zoom x${(E.len / span).toFixed(1)}`;
+  $("#eCuts").textContent = E.cuts.length ? `${E.cuts.length} cut(s)` : "";
+}
+const STRIP = 16;   // css px of the slice strip on top of the waveform
+function sliceAt(s) {  // [start, end] of the slice holding sample s (before the first cut: 0..cut 1)
+  const c = E.cuts; let a = 0, b = E.len;
+  for (const x of c) { if (x <= s) a = x; else { b = x; break; } }
+  return [a, b];
+}
+function playSlice(a, b) {
+  if (!E.key || b <= a) return;
+  E.slice = [a, b];
+  playUrl(`api/play?key=${encodeURIComponent(E.key)}&start=${a}&end=${b}`, {key: E.key, start: a, ratio: 1});
+  draw();
+}
+// ---- undo / redo: the Studio keeps one history (pads, settings, FX, disk); the
+// editor's cuts have their own, merged by time (the newest is undone first).
+let cutHist = [], cutRedo = [], lastUndo = null;
+function cutMark() {
+  if (!E.key) return;
+  cutHist.push({t: Date.now(), key: E.key, cuts: [...E.cuts]}); cutRedo = [];
+  if (cutHist.length > 200) cutHist.shift();
+}
+let busyUndo = false;
+async function undo() {
+  if (busyUndo) return; busyUndo = true;
+  try {
+    const s = await api("state");
+    const c = cutHist[cutHist.length - 1];
+    if (c && c.key === E.key && (!s.undo || c.t > s.undo.t)) {
+      cutHist.pop(); cutRedo.push({...c, cuts: [...E.cuts]}); E.cuts = c.cuts; E.slice = null; lastUndo = "cut"; draw();
+      return say("Undone: cuts.");
+    }
+    if (!s.undo) return say("Nothing to undo since the Studio opened.", true);
+    if (s.undo.kind === "disk" && !confirm(`Undo the last operation on ${s.undo.label} (puts the partition back as it was)?`)) return;
+    await api("undo", {});
+    if (s.undo.kind === "disk") { soundCache.clear(); E.key = null; }
+    lastUndo = "srv";
+    await loadState(); await loadProgram(true);
+    say(`Undone: ${s.undo.label}.`);
+  } catch (e) { fail(e); } finally { busyUndo = false; }
+}
+async function redo() {
+  if (busyUndo) return; busyUndo = true;
+  try {
+    const c = cutRedo[cutRedo.length - 1];
+    if (c && c.key === E.key && (lastUndo === "cut" || !(P.redo))) {
+      cutRedo.pop(); cutHist.push({...c, cuts: [...E.cuts]}); E.cuts = c.cuts; E.slice = null; draw();
+      return say("Redone: cuts.");
+    }
+    if (!P.redo) return say("Nothing to redo.", true);
+    const r = await api("redo", {});
+    await loadProgram(true);
+    say(`Redone: ${r.label}.`);
+  } catch (e) { fail(e); } finally { busyUndo = false; }
+}
+// The waveform takes the height left on screen (at least 150 px), so the cut
+// controls stay in view without scrolling.
+function fitWave() {   // (the layout now sizes the waveform: the whole page fits the window)
+  return draw();
+  const c = cv(), m = document.querySelector("main");
+  if (!c || $("#ed").classList.contains("big") || DISK_ONLY) return;
+  const h = c.getBoundingClientRect().height;
+  const extra = m.scrollHeight > m.clientHeight ? m.clientHeight - m.scrollHeight
+    : Math.floor(m.getBoundingClientRect().bottom - 10 - $("#ed").getBoundingClientRect().bottom);
+  const want = Math.max(150, Math.min(520, Math.floor(h + extra - 2)));
+  if (Math.abs(want - h) > 2) { c.style.height = want + "px"; draw(); }
+}
+function lazyPos() {
+  const off = Number($("#eLazyOff").value) / 1000;
+  return Math.max(0, Math.min(E.len, Math.round(E.lazy.start + (AC.currentTime - preview.t0 - off) * 40000)));
+}
+function lazyCut() {
+  cutMark(); E.cuts.push(snap(lazyPos())); E.cuts = [...new Set(E.cuts)].sort((x, y) => x - y); draw();
+}
+function setupEditor() {
+  const c = cv();
+  c.onwheel = ev => {
+    ev.preventDefault();
+    const s = x2s(ev.offsetX), f = ev.deltaY < 0 ? 0.8 : 1.25;
+    let span = Math.max(20, Math.min(E.len, (E.v1 - E.v0) * f));
+    E.v0 = Math.max(0, Math.min(E.len - span, s - (ev.offsetX / c.clientWidth) * span)); E.v1 = E.v0 + span; draw();
+  };
+  c.oncontextmenu = ev => ev.preventDefault();
+  c.onmousedown = ev => {
+    const s = x2s(ev.offsetX), tol = (E.v1 - E.v0) / c.clientWidth * 6;
+    if (ev.button === 2 || ev.shiftKey) { E.drag = {pan: true, x: ev.clientX, v0: E.v0}; return; }
+    const near = (p) => Math.abs(p - s) < tol;
+    const ci = E.cuts.findIndex(near);
+    if (ci >= 0) { if (ev.detail === 2) { cutMark(); E.cuts.splice(ci, 1); E.slice = null; draw(); return; } cutMark(); E.drag = {cut: ci, x: ev.clientX, moved: false}; return; }
+    if (E.cuts.length && ev.offsetY < STRIP && !(E.lazy && preview)) { const [a, b] = sliceAt(s); playSlice(a, b); return; }
+    if (near(E.a)) { E.drag = {edge: "a"}; return; }
+    if (near(E.b)) { E.drag = {edge: "b"}; return; }
+    if (E.lazy && preview) { lazyCut(); return; }
+    if ($("#eAddMode").checked) { cutMark(); E.cuts.push(snap(s)); E.cuts.sort((x, y) => x - y); draw(); return; }
+    E.drag = {sel: snap(s)}; E.a = E.b = snap(s); draw();
+  };
+  window.addEventListener("mousemove", ev => {
+    if (!E.drag) return;
+    const r = c.getBoundingClientRect(), s = x2s(ev.clientX - r.left);
+    if (E.drag.pan) { const d = (ev.clientX - E.drag.x) / c.clientWidth * (E.v1 - E.v0), span = E.v1 - E.v0;
+      E.v0 = Math.max(0, Math.min(E.len - span, E.drag.v0 - d)); E.v1 = E.v0 + span; }
+    else if (E.drag.cut !== undefined) { if (Math.abs(ev.clientX - E.drag.x) > 3) E.drag.moved = true; if (E.drag.moved) { E.cuts[E.drag.cut] = snap(s); E.slice = null; } }
+    else if (E.drag.edge) { E[E.drag.edge] = snap(s); if (E.a > E.b) [E.a, E.b] = [E.b, E.a], E.drag.edge = E.drag.edge === "a" ? "b" : "a"; }
+    else if (E.drag.sel !== undefined) { const t = snap(s); E.a = Math.min(E.drag.sel, t); E.b = Math.max(E.drag.sel, t); }
+    draw();
+  });
+  window.addEventListener("mouseup", () => {
+    const d = E.drag; E.drag = null;
+    if (d && d.cut !== undefined) {
+      if (!d.moved) { cutHist.pop(); const x = E.cuts[d.cut]; playSlice(...sliceAt(x)); }   // a click on a cut plays its slice
+      E.cuts.sort((x, y) => x - y);
+    }
+  });
+  window.addEventListener("resize", draw);
+  window.addEventListener("resize", fitWave);
+  $("#eBig").onclick = () => { $("#ed").classList.toggle("big"); $("#eBig").textContent = $("#ed").classList.contains("big") ? "Shrink" : "Enlarge";
+    cv().style.height = ""; draw(); fitWave(); };
+  $("#ePlaySel").onclick = () => E.key && playUrl(`api/play?key=${encodeURIComponent(E.key)}&start=${E.a}&end=${E.b}`, {key: E.key, start: E.a, ratio: 1});
+  $("#ePlayAll").onclick = () => E.key && playUrl(`api/play?key=${encodeURIComponent(E.key)}`, {key: E.key, start: 0, ratio: 1});
+  $("#eStop").onclick = () => { stopAudio(); E.lazy = null; $("#eLazy").classList.remove("red"); draw(); };
+  $("#eLazy").onclick = async () => {
+    if (E.lazy) return $("#eStop").onclick();
+    const a = E.b - E.a > 100 ? E.a : 0, b = E.b - E.a > 100 ? E.b : E.len;
+    E.lazy = {start: a};
+    $("#eLazy").classList.add("red");
+    await playUrl(`api/play?key=${encodeURIComponent(E.key)}&start=${a}&end=${b}`, {key: E.key, start: a, ratio: 1});
+  };
+  $("#eZoomAll").onclick = () => { E.v0 = 0; E.v1 = E.len; draw(); };
+  $("#eZoomSel").onclick = () => { if (E.b - E.a > 20) { const m = (E.b - E.a) * 0.05; E.v0 = Math.max(0, E.a - m); E.v1 = Math.min(E.len, E.b + m); draw(); } };
+  $("#eDetect").onclick = async () => { const r = await api(`transients?key=${encodeURIComponent(E.key)}&sens=${$("#eSens").value / 100}`); cutMark(); E.cuts = r.cuts; E.slice = null; draw(); };
+  $("#eSens").oninput = () => $("#eDetect").onclick();
+  $("#eGridB").onclick = () => { const n = Number($("#eGrid").value), a = E.b - E.a > 100 ? E.a : 0, b = E.b - E.a > 100 ? E.b : E.len;
+    cutMark(); E.cuts = [...Array(n).keys()].map(i => snap(Math.round(a + i * (b - a) / n))); draw(); };
+  $("#eClearCuts").onclick = () => { cutMark(); E.cuts = []; E.slice = null; draw(); };
+  $("#eToPads").onclick = async () => {
+    if (!E.cuts.length) return alert("No cuts: detect transients, cut to the grid or add cuts.");
+    const first = Number($("#eFirst").value);
+    if (!confirm(`${E.cuts.length} sounds ${E.name}-01… onto the pads from ${P.pads[first].label}?`)) return;
+    try { const r = await api("slices", {key: E.key, cuts: E.cuts, first_pad: first, end: E.cuts.length && E.b > E.cuts[E.cuts.length - 1] ? E.b : E.len});
+      bank = first >> 4; drawBanks(); await loadProgram(); say(`${r.made.length} sounds made on ${r.made[0].pad}…${r.made[r.made.length - 1].pad}.`); } catch (e) { fail(e); }
+  };
+  $("#eSelToPad").onclick = async () => {
+    if (E.b - E.a < 64) return alert("Select a zone first (drag on the waveform).");
+    try { await api("trim_new", {key: E.key, a: E.a, b: E.b, pad: sel}); await loadProgram(); say("Selection placed on the pad."); } catch (e) { fail(e); }
+  };
+}
+
+// ------------------------------------------------------------ setup
+function drawBanks() {
+  const b = $("#banks"); b.innerHTML = "Bank ";
+  "ABCD".split("").forEach((L, i) => { const k = document.createElement("button"); k.className = "key" + (i === bank ? " on" : ""); k.textContent = L;
+    k.onclick = () => { bank = i; drawBanks(); drawPads(); }; b.appendChild(k); });
+}
+window.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  if (ev.key.toLowerCase() === "l" && E.lazy && preview) { ev.preventDefault(); lazyCut(); return; }
+  if (ev.key === " ") { ev.preventDefault(); if (E.lazy) $("#eStop").onclick(); else $("#ePlaySel").onclick(); return; }
+  if (ev.key === "Escape") { $("#eStop").onclick(); return; }
+  if (isDel(ev) && !(ev.key === "Backspace" && (pcFocus || diskFocus))) { ev.preventDefault(); $("#bClear").onclick(); }
+  const mv = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: 4, ArrowDown: -4}[ev.key];
+  if (mv !== undefined && P) {
+    ev.preventDefault();
+    let i = sel - bank * 16, n = i + mv;
+    if ((mv === 1 && (i & 3) === 3) || (mv === -1 && (i & 3) === 0) || n < 0 || n > 15) return;
+    if (ev.shiftKey) {                       // Shift+arrows: extends the selection
+      if (anchor === null) anchor = sel;
+      sel = bank * 16 + n;
+      const lo = Math.min(anchor, sel), hi = Math.max(anchor, sel);
+      multi = new Set(); for (let k = lo; k <= hi; k++) if (k !== sel) multi.add(k);
+      drawPads(); showPad(); return;
+    }
+    sel = bank * 16 + n; anchor = sel; multi.clear(); drawPads(); showPad(); playPad(sel); return;
+  }
+  const map = "1234qwerasdfzxcv"; const i = map.indexOf(ev.key.toLowerCase());
+  if (i >= 0 && P) { const pad = bank * 16 + [12,13,14,15,8,9,10,11,4,5,6,7,0,1,2,3][i]; sel = pad; drawPads(); showPad(); playPad(pad); }
+});
+async function init() {
+  setupParams(); setupDrop(); setupEditor(); drawBanks(); setupPc();
+  $("#bOpen").onclick = openImage;
+  $("#bBrowse").onclick = async () => {
+    try { say("Pick the image in the file dialog (it may be behind the browser).");
+      const r = await (await fetch("api/browse?start=" + encodeURIComponent($("#imgpath").value))).json();
+      if (r.error) throw new Error(r.error);
+      if (!r.path) { r.err ? fail(new Error("The file dialog could not open: " + r.err)) : say("No image picked."); return; }
+      $("#imgpath").value = r.path; openImage();
+    } catch (e) { fail(e); } };
+  $("#imgpath").onkeydown = ev => { if (ev.key === "Enter") openImage(); };
+  $("#part").onchange = () => { fileSel.clear(); fileAnchor = null; loadFiles().catch(fail); };
+  // the wheel on the partition picker steps from one partition to the next
+  let partTimer = null;
+  $("#part").addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const sel = $("#part"), i = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + (ev.deltaY > 0 ? 1 : -1)));
+    if (i === sel.selectedIndex) return;
+    sel.selectedIndex = i; fileSel.clear(); fileAnchor = null;
+    clearTimeout(partTimer); partTimer = setTimeout(() => loadFiles().catch(fail), 120);
+  }, {passive: false});
+  const disk = $(".disk");
+  disk.addEventListener("mouseenter", () => { diskFocus = true; });
+  disk.addEventListener("mouseleave", () => { if (!fileSel.size) diskFocus = false; });
+  $("#pads").addEventListener("mousedown", () => { diskFocus = false; });
+  // Ctrl+A: select all (the visible files, filter included) · up/down arrows: next file
+  window.addEventListener("keydown", ev => {
+    if (!diskFocus || ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
+    if (modKey(ev) && ev.key.toLowerCase() === "a") {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      fileSel = new Set(visibleFiles().map(x => x.name)); drawFiles(); say(`${fileSel.size} file(s) selected.`);
+    } else if (!modKey(ev) && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
+      ev.preventDefault(); ev.stopImmediatePropagation(); fileStep(ev.key === "ArrowDown" ? 1 : -1);
+    } else if (isDel(ev) && fileSel.size) {
+      ev.preventDefault(); ev.stopImmediatePropagation(); $("#bDel").onclick();
+    }
+  }, true);
+  $("#filter").oninput = drawFiles;
+  $("#bDiskWin").onclick = () => window.open("disk", "mpc60disk", "width=760,height=820");
+  $("#bNew").onclick = async () => { if (confirm("New empty program? (the current one is lost if it was not exported)")) { await api("pgm_new", {}); sel = 0; await loadProgram(); } };
+  $("#pgmName").onchange = () => api("pgm_name", {name: $("#pgmName").value}).then(() => loadProgram()).catch(fail);
+  $("#bPlay").onclick = () => playPad(sel);
+  let clip = null;
+  const KEEP = ["tune","poly","attack","decay","dcymd","offset","offset2","bend","bend_rate","vel_attack","vel_softst","vel_volume","level","pan","cut1","cut2","vmode","vsw1","vnote1","vsw2","vnote2"];
+  let clipKey = null, clipFrom = "";
+  $("#bCopy").onclick = () => { const d = P.pads[sel]; clip = {}; for (const k of KEEP) if (d[k] !== undefined) clip[k] = d[k];
+    clipKey = d.key || null; clipFrom = d.label;
+    say(`${d.label} copied${d.sound ? " (" + d.sound + ")" : ""}: click a pad, then \"Paste\" (sound + settings) or \"Paste settings\".`); };
+  const paste = async (withSound) => {
+    if (!clip) return say("Nothing copied: \"Copy\" a pad first.", true);
+    try {
+      GRP = Math.random();
+      for (const p of [sel, ...multi]) {
+        if (withSound) { if (clipKey) await api("assign", {pad: p, key: clipKey}); else await api("clear", {pad: p}); }
+        await api("set", {pad: p, fields: clip});
+      }
+      await loadProgram(true); if (withSound) playPad(sel);
+      say(`${withSound ? "Pad" : "Settings of"} ${clipFrom} pasted on ${P.pads[sel].label}${multi.size ? " and " + multi.size + " other(s)" : ""}.`);
+    } catch (e) { fail(e); } finally { GRP = null; }
+  };
+  $("#bPaste").onclick = () => paste(true);
+  $("#bPasteSet").onclick = () => paste(false);
+  window.addEventListener("keydown", ev => { if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
+    if (modKey(ev) && ev.key.toLowerCase() === "c") $("#bCopy").onclick();
+    if (modKey(ev) && ev.key.toLowerCase() === "v") (ev.shiftKey ? $("#bPasteSet") : $("#bPaste")).onclick(); });
+  $("#bClear").onclick = async () => { await api("clear", {pad: sel}); await loadProgram(); };
+  $("#bGrid").onclick = () => window.open(`grid.html?part=${encodeURIComponent($("#part").value)}`, "mpc60grid", "width=1400,height=820");
+  $("#bFx").onclick = () => window.open("fx.html", "mpc60fx", "width=820,height=400");
+  if (!DISK_ONLY) $("#fxFrame").src = "fx.html?embed=1";
+  try { if (localStorage.getItem("mpc60auto") === "0") $("#eAuto").checked = false; } catch (e) {}
+  $("#eAuto").onchange = () => { try { localStorage.setItem("mpc60auto", $("#eAuto").checked ? "1" : "0"); } catch (e) {} };
+  window.addEventListener("message", ev => {   // the embedded Effects panel tells its height
+    if (ev.origin === location.origin && ev.data && ev.data.type === "fxh") $("#fxFrame").style.height = Math.min(600, ev.data.h + 2) + "px";
+  });
+  $("#bExport").onclick = async () => {
+    const part = $("#expPart").value, name = $("#pgmName").value || "PROGRAM";
+    const g = P.gauge;
+    if (g.samples > g.cap && !confirm("This program is bigger than the MPC60's memory: it won't load it all. Export anyway?")) return;
+    let exists = false;
+    try { exists = (await api("files?part=" + encodeURIComponent(part))).files.some(f => f.name.toUpperCase() === name.toUpperCase().replace(/[^A-Z0-9_#\-]/g, "_") + ".PGM"); } catch (e) {}
+    if (!confirm(`Export ${name} and its sounds to partition ${part}?` + (exists ? `\n\nA program ${name} already exists: it will be REPLACED.` : "")
+      + (g.missing.length ? `\n\nMissing sounds (silent pads): ${g.missing.join(", ")}` : "") + "\n\nAn undo file is made first.")) return;
+    let p2 = part;
+    for (;;) {
+      try { say("Export…"); const r = await api("export", {part: p2, name}); $("#expPart").value = p2; await loadState(); await loadProgram();
+        say((p2 !== part ? `Exported to partition ${p2} · ` : "") + r.report.join(" · ")); break; }
+      catch (e) {
+        if (!e.full) { fail(e); break; }
+        const L = await choosePart(e, `The program ${name} and its sounds`);
+        if (!L) { say("Export cancelled: nothing was written."); break; }
+        p2 = L;
+      }
+    }
+  };
+  $("#bUndo").onclick = $("#bUndo2").onclick = undo;
+  $("#bRedo").onclick = redo;
+  window.addEventListener("keydown", ev => {
+    if (!modKey(ev) || (ev.target.tagName === "INPUT" && ev.target.type !== "number" && ev.target.type !== "checkbox")) return;
+    const k = ev.key.toLowerCase();
+    if (k === "z" || k === "y") ev.target.blur && ev.target !== document.body && ev.target.blur();
+    if (k === "z" && !ev.shiftKey) { ev.preventDefault(); undo(); }
+    else if (k === "y" || (k === "z" && ev.shiftKey)) { ev.preventDefault(); redo(); }
+  });
+  $("#expPart").onchange = () => { $("#expPart").dataset.touched = "1"; };
+  $("#bDel").onclick = async () => {
+    if (!fileSel.size) return;
+    const pgms = files.filter(f => f.ext === "PGM").length;
+    if (!confirm(`Delete from partition ${$("#part").value}:\n\n${[...fileSel].join("\n")}\n\n(A program that uses them won't find them any more.)`)) return;
+    try { const r = await api("delete", {part: $("#part").value, names: [...fileSel]}); fileSel.clear(); await loadFiles(); await loadProgram(true); say("Deleted."); } catch (e) { fail(e); }
+  };
+  $("#bRen").onclick = async () => {
+    if (fileSel.size !== 1) return alert("Select a single file.");
+    const old = [...fileSel][0], nn = prompt("New name (16 characters, A-Z 0-9 _ # -):", old.replace(/\.[^.]+$/, ""));
+    if (!nn) return;
+    try {
+      const r = await api("rename", {part: $("#part").value, old, new: nn}); 
+      if (r.programs.length && confirm(`These programs use this sound:\n${r.programs.join("\n")}\n\nUpdate them with the new name?`))
+        await api("fix_programs", {part: $("#part").value, old: old.replace(/\.[^.]+$/, ""), new: r.name.replace(/\.[^.]+$/, ""), programs: r.programs});
+      fileSel = new Set([r.name]); await loadFiles(); say(`Renamed to ${r.name}.`);
+    } catch (e) { fail(e); }
+  };
+  $("#bOpenPgm").onclick = () => { const p = [...fileSel].find(n => /\.(PGM|APS)$/i.test(n)); p ? openPgm(p) : alert("Select a .PGM or an .APS."); };
+  $("#bWav").onclick = () => { for (const n of fileSel) if (n.toUpperCase().endsWith(".SND")) { const a = document.createElement("a");
+    a.href = `api/export_wav?key=${encodeURIComponent("P:" + $("#part").value + ":" + n.toUpperCase())}`; a.click(); } };
+  window.addEventListener("focus", () => { loadFiles().catch(() => {}); });
+  if (DISK_ONLY) { $("#disk").appendChild($("#msg")); document.body.classList.add("disk-only"); $("#left").style.display = "none"; $("#right").style.display = "none"; $("#ed").style.display = "none"; document.title = "MPC60 Studio · Disk"; }
+  $("#bExtract").onclick = async () => {
+    if (!fileSel.size) return alert("Select some files.");
+    try { const r = await api("extract", {part: $("#part").value, names: [...fileSel]});
+      say(`${r.files.length} file(s) copied to ${r.folder}`); } catch (e) { fail(e); }
+  };
+  $("#bSend").onclick = async () => {
+    if ($("#part").value === "*") return alert("A floppy (.img) is open: \"Send to card\" only works with an HD0.ISO.\n\nTo put these files on the card: select them, \"Copy to PC\", then open the card's HD0.ISO, pick the partition and drag the files from the \"extracted\" folder into the drop zone.");
+    const s = await api("state");
+    const target = prompt("The SD card's HD0.ISO (card in the reader):", s.card || (MAC ? "/Volumes/CARD/HD0.ISO" : "E:\\HD0.ISO"));
+    if (!target) return;
+    const def = (s.touched.length ? s.touched : [$("#part").value]).join(",");
+    const ls = prompt("Partitions to send (comma-separated).\nBy default, the ones changed since the image was opened:", def);
+    if (!ls) return;
+    const letters = ls.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+    if (!confirm(`Write partition(s) ${letters.join(", ")} of this image into\n${target}?\n\nThey REPLACE the card's. A backup of the card's partitions is made first (card-backups folder).\nThe card's other partitions are not touched.`)) return;
+    try { say("Sending to the card…"); const r = await api("send_part", {target, letters});
+      say(`Partition(s) ${r.letters.join(", ")} written to ${r.target}. Eject the card safely before removing it.`); } catch (e) { fail(e); }
+  };
+  try {
+    const s = await loadState();
+    if (s && s.recover && !DISK_ONLY) {
+      const rc = s.recover;
+      const yes = confirm(`The program \"${rc.name || "unnamed"}\" (${rc.pads} sound(s), ${rc.time}) had not been exported when the Studio closed.\n\nRestore it?`);
+      await api("recover", {yes});
+    }
+    await loadProgram();
+  } catch (e) { fail(e); }
+}
+// ------------------------------------------------------------ Samples PC
+// The PC's sample folders: heard at once, put on pads (converted in memory, written at export).
+let pc = {path: "", parent: null, dirs: [], files: []}, pcSel = new Set(), pcAnchor = null, pcFocus = false, pcTok = 0, pcReady = false;
+const baseName = p => p.split(/[\\/]/).filter(Boolean).pop() || p;
+function pcItems() {
+  const f = $("#pcFilter").value.toLowerCase(), m = x => !f || x.name.toLowerCase().includes(f);
+  return [...pc.dirs.filter(m).map(x => ({...x, dir: true})), ...pc.files.filter(m)];
+}
+async function pcOpen(path, pick) {
+  try {
+    const r = await api("pc_list?path=" + encodeURIComponent(path || ""));
+    pc = r; $("#pcPath").value = r.path; $("#pcPath").scrollLeft = 1e6; $("#pcFilter").value = "";
+    pcSel.clear(); pcAnchor = pick || null; if (pick) pcSel.add(pick);
+    pcDraw(); await pcFavs();
+    const row = pick && [...$("#pcFiles").rows].find(tr => tr.dataset.path === pick); if (row) row.scrollIntoView({block: "center"});
+    else $("#pcList").scrollTop = 0;
+  } catch (e) { fail(e); }
+}
+function pcDraw() {
+  const t = $("#pcFiles"); t.innerHTML = "";
+  $("#pcCount").textContent = pc.path ? `${pc.dirs.length} folder(s) · ${pc.files.length} sound(s)` : (window.MPCWEB ? "My folders" : "Drives");
+  for (const x of pcItems()) {
+    const tr = t.insertRow(); tr.dataset.path = x.path; tr.draggable = true;
+    tr.className = (x.dir ? "dir" : "") + (pcSel.has(x.path) ? " sel" : "");
+    tr.insertCell().textContent = x.name;
+    const c = tr.insertCell(); c.style.textAlign = "right"; c.textContent = x.dir || !x.size ? "" : Math.max(1, Math.round(x.size / 1024)) + " KB";
+    tr.onclick = ev => {
+      pcFocus = true;
+      if (ev.shiftKey && pcAnchor) {
+        const v = pcItems().map(y => y.path), a = v.indexOf(pcAnchor), b = v.indexOf(x.path);
+        if (a >= 0 && b >= 0) { pcSel = new Set(v.slice(Math.min(a, b), Math.max(a, b) + 1)); pcDraw(); return; }
+      }
+      if (!modKey(ev)) pcSel.clear();
+      modKey(ev) && pcSel.has(x.path) ? pcSel.delete(x.path) : pcSel.add(x.path);
+      pcAnchor = x.path; pcDraw();
+      if (!x.dir && !modKey(ev) && $("#pcAuto").checked) pcPlay(x.path);
+    };
+    tr.ondblclick = () => { if (x.dir) pcOpen(x.path); else pcPlace([x.path]); };
+    tr.ondragstart = ev => {
+      const all = pcItems(), paths = pcSel.has(x.path) ? all.filter(y => pcSel.has(y.path)) : [x];
+      ev.dataTransfer.setData("text/plain", "mpc60fs:" + JSON.stringify({items: paths.map(y => ({path: y.path, dir: !!y.dir}))}));
+      ev.dataTransfer.effectAllowed = "copy";
+    };
+  }
+}
+async function pcPlay(path) {   // the preview channel: the last one asked wins
+  const t = ++pcTok;
+  try {
+    const ab = await fetchAB(`api/pc_audio?path=${encodeURIComponent(path)}&mpc=${$("#pcMpc").checked ? 1 : 0}`);
+    if (t !== pcTok) return;
+    if (preview) { try { preview.node.stop(); } catch (e) {} }
+    const node = startNode(ab);
+    preview = {node, t0: AC.currentTime, head: null};
+    node.onended = () => { if (preview && preview.node === node) preview = null; };
+  } catch (e) { if (t === pcTok) fail(e); }
+}
+function pcStep(d) {
+  const v = pcItems(); if (!v.length) return;
+  let i = v.findIndex(y => y.path === pcAnchor); i = i < 0 ? 0 : Math.max(0, Math.min(v.length - 1, i + d));
+  const x = v[i]; pcSel = new Set([x.path]); pcAnchor = x.path; pcDraw();
+  const row = [...$("#pcFiles").rows].find(tr => tr.dataset.path === x.path); if (row) row.scrollIntoView({block: "nearest"});
+  if (!x.dir && $("#pcAuto").checked) pcPlay(x.path);
+}
+// Sounds (and the sounds of folders, not their sub-folders) onto pads from p0; returns how many.
+async function pcToPads(items, p0) {
+  const paths = [];
+  for (const it of items) {
+    if (!it.dir) { paths.push(it.path); continue; }
+    const r = await api("pc_list?remember=0&path=" + encodeURIComponent(it.path));
+    paths.push(...r.files.map(f => f.path));
+  }
+  let k = 0;
+  for (const path of paths) {
+    if (p0 + k > 63) break;
+    say(`Converting to 12 bits / 40 kHz: ${baseName(path)} (${k + 1}/${Math.min(paths.length, 64 - p0)})…`);
+    await api("pool_path", {path, pad: p0 + k});
+    k++;
+  }
+  if (!paths.length) say("No sound (WAV, AIFF, SND) in this drop.", true);
+  else say(`${k} sound(s) converted and placed from ${P.pads[p0].label}` + (paths.length > k ? ` (${paths.length - k} too many: out of pads)` : "") + " · written to the disk on export.");
+  return k;
+}
+async function pcPlace(paths) {   // Enter: onto the selected pad, then the next pad
+  if (!P || !paths.length) return;
+  const p0 = sel;
+  try {
+    GRP = Math.random();
+    const k = await pcToPads(paths.map(path => ({path, dir: false})), p0);
+    await loadProgram(true);
+    playPad(p0);
+    if (k && p0 + k <= 63) { sel = p0 + k; bank = sel >> 4; multi.clear(); drawBanks(); drawPads(); showPad(); }
+  } catch (e) { fail(e); } finally { GRP = null; }
+}
+async function pcFavs() {
+  try {
+    const d = await api("pc_prefs"), s = $("#pcFav");
+    s.innerHTML = ""; s.add(new Option("Favorites…", ""));
+    for (const f of d.favs) { const o = new Option("★ " + baseName(f), f); o.title = f; s.add(o); }
+    s.add(new Option(window.MPCWEB ? "My folders" : "Drives / home folder", "\u0000"));
+    $("#pcStar").innerHTML = d.favs.includes(pc.path) ? "&#9733;" : "&#9734;";
+    return d;
+  } catch (e) { fail(e); return {last: "", favs: []}; }
+}
+function showTab(name) {
+  const isPc = name === "pc";
+  $("#disk").style.display = isPc ? "none" : "";
+  $("#pc").style.display = isPc ? "" : "none";
+  try { localStorage.setItem("mpc60tab", name); } catch (e) {}
+  if (isPc && !pcReady) { pcReady = true; pcFavs().then(d => pcOpen(d.last || "")); }
+  pcFocus = isPc; if (isPc) diskFocus = false;
+}
+function setupPc() {
+  for (const b of document.querySelectorAll(".tab[data-tab]")) b.onclick = () => showTab(b.dataset.tab);
+  $("#pcUp").onclick = () => { if (pc.parent !== null) pcOpen(pc.parent, pc.path); };
+  $("#pcPath").onkeydown = ev => { if (ev.key === "Enter") { pcOpen($("#pcPath").value); $("#pcPath").blur(); pcFocus = true; } };
+  $("#pcFav").onchange = () => { const v = $("#pcFav").value; if (v) pcOpen(v === "\u0000" ? "" : v); $("#pcFav").value = ""; };
+  $("#pcStar").onclick = async () => {
+    if (!pc.path) return say("Open a folder first.", true);
+    const fav = $("#pcStar").innerHTML.charCodeAt(0) === 9733;
+    try { await api("pc_fav", {path: pc.path, remove: fav}); await pcFavs(); say(fav ? "Removed from favorites." : `${baseName(pc.path)} added to favorites.`); } catch (e) { fail(e); }
+  };
+  $("#pcFilter").oninput = pcDraw;
+  $("#pc").addEventListener("mouseenter", () => { pcFocus = true; });
+  $("#pads").addEventListener("mousedown", () => { pcFocus = false; });
+  window.addEventListener("keydown", ev => {
+    if (!pcFocus || $("#pc").style.display === "none" || ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT" || ev.altKey || (MAC ? ev.ctrlKey : ev.metaKey)) return;
+    const v = pcItems(), cur = v.find(y => y.path === pcAnchor);
+    const stop = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+    if (modKey(ev)) {
+      if (ev.key.toLowerCase() === "a") { stop(); pcSel = new Set(pc.files.filter(f => v.includes(f)).map(f => f.path)); pcDraw(); }
+      return;
+    }
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { stop(); pcStep(ev.key === "ArrowDown" ? 1 : -1); }
+    else if (ev.key === "ArrowRight") { stop(); if (cur && cur.dir) pcOpen(cur.path); }
+    else if (ev.key === "ArrowLeft" || ev.key === "Backspace") { stop(); if (pc.parent !== null) pcOpen(pc.parent, pc.path); }
+    else if (ev.key === "Enter") {
+      stop();
+      if (cur && cur.dir && pcSel.size <= 1) return pcOpen(cur.path);
+      pcPlace(v.filter(y => !y.dir && pcSel.has(y.path)).map(y => y.path));
+    }
+    else if (ev.key === " ") { stop(); if (cur && !cur.dir) pcPlay(cur.path); }
+    else if (ev.key === "Escape") { stop(); pcTok++; if (preview) { try { preview.node.stop(); } catch (e) {} preview = null; } }
+  }, true);
+  let t = "disk"; try { t = localStorage.getItem("mpc60tab") || "disk"; } catch (e) {}
+  if (t === "pc") showTab("pc");
+}
+
+init();
+$("#cRaw").addEventListener("change", async ev => {
+  try {
+    const r = await api("conv?raw=" + (ev.target.checked ? 1 : 0));
+    say(r.raw_conv ? "Unfiltered conversion: the next WAVs keep the fold-back above 20 kHz"
+                   : "Filtered (normal) conversion for the next WAVs");
+  } catch (e) { fail(e); }
+});
+</script>
+</body>
+</html>

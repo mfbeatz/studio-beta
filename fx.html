@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<title>MPC60 Studio · Effects</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--case:#dddcd8;--case2:#c3bfb2;--dark:#3b3b3d;--lcd:#1f8fd6;--lcd2:#1a7cc0;--lcdtxt:#e8f6ff;--lcddim:#9fd3f5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--case);font-family:"Segoe UI",Arial,sans-serif;color:#222}
+.bar{display:flex;gap:10px;align-items:center;padding:6px 12px;background:linear-gradient(#e6e5e1,#d3d2ce);color:#333;border-bottom:1px solid #a9a8a4;position:sticky;top:0;z-index:2}
+.logo{display:flex;align-items:baseline;gap:10px;margin-right:14px;white-space:nowrap}
+/* lettering in the spirit of the machine's panel: a heavy slab serif in red, a pen script in black */
+.logo b{font-family:"Rockwell Extra Bold","Rockwell",Clarendon,"Bookman Old Style",Georgia,serif;font-weight:900;font-size:25px;
+  color:#c8202a;letter-spacing:1px;line-height:1}
+.logo em{font-family:"Segoe Script","Brush Script MT","Lucida Handwriting",cursive;font-style:normal;font-size:19px;color:#1d1d1f;line-height:1}
+.bar select{background:#f7f6f2;color:#222;border:1px solid #9a998f;padding:3px 6px;font:inherit}
+#who{font-family:Consolas,monospace;color:#222}
+.key{background:linear-gradient(#f1ead3,#d9cfb0);color:#262626;border:1px solid #988f78;border-radius:3px;padding:4px 10px;
+  box-shadow:0 2px 0 #8f8873,0 1px 0 #fff8 inset;font-size:13px;white-space:nowrap;cursor:pointer;font-family:inherit}
+.key:hover{filter:brightness(1.05)}
+.key:active{transform:translateY(1px);box-shadow:0 1px 0 #8f8873}
+.key.light{background:linear-gradient(#f1ead3,#d9cfb0)}
+.key.print{background:linear-gradient(#cf4a3e,#b8322a);color:#fff;border-color:#6e1d18;box-shadow:0 2px 0 #6e1d18}
+
+.key.red{background:linear-gradient(#d65a45,#a8321f);color:#fff}
+main{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+.lcd{background:linear-gradient(var(--lcd),var(--lcd2));color:var(--lcdtxt);border:6px solid var(--dark);border-radius:4px;
+  padding:8px 10px;font-family:Consolas,"Lucida Console",monospace;font-size:13px;box-shadow:0 0 0 2px #888 inset}
+.lcd.wide{grid-column:1 / -1}
+.lcd h3{margin:0 0 6px;font-weight:normal;font-size:13px;border-bottom:1px dashed var(--lcddim);padding-bottom:3px;display:flex;justify-content:space-between}
+.lcd h3 small{color:var(--lcddim)}
+.lcd input,.lcd select{background:#0d5f99;color:var(--lcdtxt);border:1px solid var(--lcddim);font-family:inherit;font-size:13px;padding:1px 4px;border-radius:2px}
+.lcd input[type=number]{width:64px}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(3,max-content);gap:4px 24px;margin:4px 0}
+.grid label{display:grid;grid-template-columns:54px 76px 70px;align-items:center;gap:4px;white-space:nowrap}
+.grid input,.grid select{width:100%;min-width:0}
+.grid i{font-style:normal;color:var(--lcddim)}
+.btns{display:flex;gap:6px;margin-top:8px}
+.note{color:var(--lcddim);font-size:12px;margin-top:4px}
+#msg{padding:4px 12px;min-height:1.4em;font-size:13px}
+#msg.err{color:#a8321f;font-weight:600}
+.busy{opacity:.6;pointer-events:none}
+/* embedded under the pad settings of the main window: one effect at a time, by tabs */
+#tabs{display:none;gap:4px;flex-wrap:wrap}
+#tabs .key{padding:2px 8px;font-size:12px}
+#tabs .key.on{box-shadow:0 2px 0 #8f8873,inset 0 3px 0 #e23a2e;font-weight:600}
+html.embed,html.embed body{background:transparent}
+body.embed{color:var(--lcdtxt);font-family:Consolas,"Lucida Console",monospace;font-size:13px}
+body.embed .lcd{border:0;box-shadow:none;background:none;padding:2px 0;border-radius:0}
+body.embed .lcd h3{display:none}
+body.embed #who{color:var(--lcddim)}
+body.embed #msg.err{color:#ffd0c8}
+body.embed .bar .logo,body.embed .padsel{display:none}
+body.embed .bar{position:static;padding:0 0 4px;gap:6px;flex-wrap:wrap;background:none;border:0}
+body.embed #tabs{display:flex}
+body.embed #who{font-size:12px}
+body.embed main{display:block;padding:0}
+body.embed main>.lcd{display:none}
+body.embed main>.lcd.on{display:block}
+body.embed #msg{padding:3px 2px 0;font-size:12px}
+body.embed .grid{gap:3px 16px}
+body.embed .grid label{grid-template-columns:48px 66px 58px}
+body.embed .note{display:none}
+body.embed #msg:empty{display:none}
+body.embed .btns{margin-top:4px}
+body.embed .bar .key{padding:2px 7px;font-size:12px}
+body.embed #tabs .key{padding:2px 6px}
+</style>
+<link rel="stylesheet" href="theme.css">
+<style>
+/* one effect at a time, picked by tabs, in the main window and in the separate one: nothing to scroll */
+html,body{overflow:hidden}
+body.tabbed #tabs{display:flex;flex-wrap:wrap;gap:4px}
+body.tabbed main{display:block}
+body.tabbed main>.lcd{display:none}
+body.tabbed main>.lcd.on{display:block}
+body.tabbed:not(.embed) .bar{flex-wrap:wrap}
+body.tabbed:not(.embed) #tabs{order:9;flex-basis:100%;padding-top:4px}
+body.tabbed:not(.embed) main{padding:10px 12px}
+body.tabbed:not(.embed) main>.lcd{min-height:215px}
+body.embed #tabs{flex-wrap:wrap!important;row-gap:3px}
+.grid.g4{display:grid!important;grid-template-columns:repeat(4,max-content)!important;gap:3px 14px!important;margin:2px 0}
+.grid.g4 label{display:grid!important;grid-template-columns:44px 64px!important;gap:4px;align-items:center;white-space:nowrap;color:var(--muted)}
+.grid.g4 input,.grid.g4 select{width:64px!important;min-width:0}
+.grid.g4 .hz{grid-column:3 / -1;color:var(--faint);font-size:11.5px;align-self:center;white-space:nowrap}
+.grid.g4 .hz i{font-style:normal;color:var(--muted)}
+body:not(.embed) .grid.g4{grid-template-columns:repeat(4,max-content)!important;gap:6px 22px!important}
+body:not(.embed) .grid.g4 label{grid-template-columns:52px 84px!important}
+body:not(.embed) .grid.g4 input,body:not(.embed) .grid.g4 select{width:84px!important}
+body.embed .form{grid-template-columns:56px 104px auto;gap:3px 8px}
+body.embed .form.two{grid-template-columns:56px 104px 46px 50px 104px auto}
+body.embed .form input,body.embed .form select{width:104px!important}
+body.embed .btns{margin-top:8px}
+/* every effect on the same grid: label, control, unit; the buttons on one line under it */
+.form{display:grid;grid-template-columns:64px 120px auto;gap:5px 8px;align-items:center;justify-content:start;margin:2px 0}
+.form.two{grid-template-columns:64px 120px 78px 64px 120px auto}
+.form label{color:var(--muted);white-space:nowrap}
+.form input,.form select{width:120px!important;min-width:0;box-sizing:border-box}
+.form i{font-style:normal;color:var(--faint);font-size:11.5px;white-space:nowrap}
+.form .txt{grid-column:1 / -1;color:var(--muted)}
+.grid input,.grid select{box-sizing:border-box}
+.btns{display:flex;gap:6px;margin-top:10px}
+.btns .key{min-width:96px;text-align:center}
+[data-tip]>h3{cursor:default}
+#tabs .key,#tabs .key:hover{background:#e9e9e6!important;color:#222!important;border-color:#a3a39c!important;box-shadow:none!important;font-weight:400!important;filter:none}
+#tabs .key.on,#tabs .key.on:hover{background:#d8362b!important;color:#fff!important;border-color:#a8261d!important;font-weight:600!important}
+body.tabbed:not(.embed) #tabs .key{padding:4px 9px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="logo"><b>MPC60XL</b><em>Effects</em></span>
+  <span id="tabs"></span>
+  <span class="padsel">Pad <select id="pad"></select></span> <span id="who"></span>
+  <span style="flex:1"></span>
+  <button class="key" id="stop" title="Stop&#10;Stops the preview (Esc).">&#9632; Stop</button>
+  <button class="key" id="hearPad" title="Play pad&#10;Plays the pad as it is now, without the effect, to compare.">&#9654; Pad</button>
+</div>
+<div id="msg">Each effect makes a new sound (MPC60 render, 12 bits / 40 kHz) and places it on the pad. Ctrl+Z in the main window undoes it.</div>
+<main>
+  <div class="lcd wide" data-op="filter" data-tip="Filter&#10;The MPC60XL Filter page (S950 / SP-12 style): a resonant filter printed onto the sound, with its own envelope and LFO. The pad's Tune is baked into the result, then reset to 0, as Do it on the MPC.">
+    <h3><span>Filter</span><small>the MPC60XL Filter page, same maths</small></h3>
+    <div class="grid g4">
+      <label title="Type&#10;LP: low-pass, cuts the highs. HP: high-pass, cuts the lows. BP: band-pass.">Type <select data-p="type"><option value="0">LP</option><option value="1">HP</option><option value="2">BP</option></select></label>
+      <label title="Cutoff&#10;Where the filter cuts, 0-99 (shown in Hz).">Cutoff <input type="number" data-p="cutoff" min="0" max="99" value="60"></label>
+      <label title="Reso&#10;Resonance: a peak at the cutoff, 0-99.">Reso <input type="number" data-p="reso" min="0" max="99" value="0"></label>
+      <label title="Slope&#10;12 dB, 24 dB per octave, or the S950's curve.">Slope <select data-p="slope"><option value="0">12dB</option><option value="1">24dB</option><option value="2">S950</option></select></label>
+      <label title="Env&#10;How much the envelope moves the cutoff, −99 to +99.">Env <input type="number" data-p="env" min="-99" max="99" value="0"></label>
+      <label title="Attack&#10;Time for the envelope to rise.">Attack <input type="number" data-p="attack" min="0" max="99" value="0"></label>
+      <label title="Decay&#10;Time for the envelope to fall to Sust.">Decay <input type="number" data-p="decay" min="0" max="99" value="40"></label>
+      <label title="Sust&#10;The level the envelope holds.">Sust <input type="number" data-p="sustain" min="0" max="99" value="0"></label>
+      <label title="LFO&#10;The shape of the LFO that moves the cutoff.">LFO <select data-p="shape"><option value="0">TRI</option><option value="1">SIN</option><option value="2">SQR</option><option value="3">SAW</option><option value="4">S&amp;H</option></select></label>
+      <label title="Rate&#10;LFO speed. 100-109: synced to the Tempo (4 bars … 1/128).">Rate <input type="number" data-p="rate" min="0" max="109" value="50"></label>
+      <label title="Depth&#10;How much the LFO moves the cutoff.">Depth <input type="number" data-p="depth" min="0" max="99" value="0"></label>
+      <label title="Delay&#10;Time before the LFO starts.">Delay <input type="number" data-p="delay" min="0" max="99" value="0"></label>
+      <label title="Lvl&#10;KEEP: level as it comes out. NORM: brought to full level. OFF: no correction.">Lvl <select data-p="level"><option value="0">KEEP</option><option value="1">NORM</option><option value="2">OFF</option></select></label>
+      <label title="Tempo&#10;The tempo used by synced LFO rates.">Tempo <input type="number" data-p="bpm" min="30" max="300" step="0.1" value="90"></label>
+      <span class="hz">Cutoff <i data-h="cutoff"></i> &nbsp;·&nbsp; LFO <i data-h="rate"></i></span>
+    </div>
+        <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="rate" data-tip="Resample&#10;Replays the sound at a lower sample rate and with fewer bits, like an old low-rate sampler: aliasing, grit and a shorter sound in memory. The result plays higher; bring the pad's Tune back down to get the original pitch with the crunch. Same as SOUNDS, 9, 3 on the MPC60XL.">
+    <h3><span>Resample</span><small>lower sample rate and bits · SOUNDS 9 → 3</small></h3>
+    <div class="form">
+      <label title="Sample rate&#10;The new sample rate. 40 kHz = unchanged; lower = more aliasing and a higher-pitched result.">Rate</label><select data-p="n" id="rateN"></select><i></i>
+      <label title="Bits&#10;Resolution of the sound, from 12 bits (as is) down to 1: fewer bits = more noise and crunch. Memory used does not change.">Bits</label><select data-p="bits" id="rateBits"></select><i></i>
+      <label title="Tune&#10;The same setting as Rate, shown as the MPC's Tune step (tenths of a semitone, +120 = one octave).">Tune +</label><input type="number" id="rateT" min="0" max="240" value="68"><i>1/10 semitone</i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="boost" data-tip="Boost&#10;Adds gain and rounds the peaks, in the spirit of the ASR-10's Boost: gives volume and character back to weak samples. The result is brought back to full level.">
+    <h3><span>Boost</span><small>gain and saturation, ASR-10 style</small></h3>
+    <div class="form">
+      <label title="Drive&#10;How hard the sound is pushed into the saturation curve, in dB (0-24).">Drive</label><input type="number" data-p="drive" value="9" min="0" max="24"><i>dB</i>
+      <label title="Type&#10;SOFT: peaks rounded smoothly. WARM: rounded unevenly, adds even harmonics. HARD: peaks cut flat, the most aggressive.">Type</label><select data-p="type" data-str><option>SOFT</option><option>WARM</option><option>HARD</option></select><i></i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="emphasis" data-tip="Emphasis&#10;The TX16W's emphasis, as on the MPC60XL (SOUNDS, 9, 5). EMPH+ lifts the treble (up to +9.5 dB at the top) for a brighter, crisper sound; EMPH− does the exact opposite.">
+    <h3><span>Emphasis</span><small>TX16W treble emphasis · SOUNDS 9 → 5</small></h3>
+    <div class="form">
+      <label title="Type&#10;EMPH+: brighter, crisper. EMPH−: darker, rounder; it undoes an EMPH+.">Type</label><select data-p="type" data-str><option value="EMPH+">EMPH+</option><option value="EMPH-">EMPH−</option></select><i></i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="stretch" data-tip="Timestretch&#10;Makes the sound longer or shorter without changing its pitch, with the MPC60XL's Stretch page (S950-style cyclic stretch): the sound is cut into grains of D-Time and each grain is repeated or skipped. The pad's Tune is baked into the result, then reset to 0, as Do it on the MPC.">
+    <h3><span>Timestretch</span><small>the MPC60XL Stretch page, same maths · SOUNDS 2 → F3</small></h3>
+    <div class="form two">
+      <label title="Stretch&#10;The new length, 50 to 200 %. 200 % = twice as long, 50 % = half. Set by itself when Sync is ON.">Stretch</label><input type="number" data-p="stretch" id="stPct" value="100" min="50" max="200" step="0.1"><i>%</i>
+      <label title="Sync&#10;ON: the Stretch is worked out so that the loop fits the Tempo, over the number of Bars.">Sync</label><select data-p="sync" id="stSync"><option value="0">OFF</option><option value="1">ON</option></select><i></i>
+      <label title="D-Time&#10;The size of the grains, 10 to 500 ms. Short = metallic, ring-modulator grain. Long = echoes and repeats.">D-Time</label><input type="number" data-p="dtime" value="60" min="10" max="500"><i>ms</i>
+      <label title="Bars&#10;With Sync ON: how many bars (of 4 beats) the loop lasts. AUTO picks 1, 2, 4, 8 or 16, whichever needs the least stretch.">Bars</label><select data-p="bars"><option value="0">AUTO</option><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select><i></i>
+      <label title="Mode&#10;RAW: grains spliced straight, the raw chopped grain. SMOOTH: each grain fades in over the one before, smoother.">Mode</label><select data-p="mode" data-str><option>SMOOTH</option><option>RAW</option></select><i></i>
+      <label title="Tempo&#10;With Sync ON: the tempo of your sequence, which the loop is brought to.">Tempo</label><input type="number" data-p="bpm" value="90" min="30" max="300" step="0.1"><i>BPM</i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="pitchshift" data-tip="Pitchshifter&#10;Changes the pitch while the sound keeps its length, the S950 way (Type PITCH on the MPC60XL's Stretch page): the sound is read higher or lower, then stretched back with the same grains. The pad's Tune is baked into the result, then reset to 0.">
+    <h3><span>Pitchshifter</span><small>the Stretch page's Type PITCH, same maths</small></h3>
+    <div class="form">
+      <label title="Pitch&#10;−12 to +12 semitones. The length does not change (unlike the pad's Tune).">Pitch</label><input type="number" data-p="semi" value="-2" min="-12" max="12" step="1"><i>semitones</i>
+      <label title="D-Time&#10;The size of the grains, 10 to 500 ms. Short = metallic. Long = echoes and repeats.">D-Time</label><input type="number" data-p="dtime" value="60" min="10" max="500"><i>ms</i>
+      <label title="Mode&#10;RAW: grains spliced straight. SMOOTH: each grain fades in over the one before.">Mode</label><select data-p="mode" data-str><option>SMOOTH</option><option>RAW</option></select><i></i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="stereo" data-tip="Mono / Stereo&#10;Turns a stereo sound into a mono one: half the memory. Keep only the left or the right side (old soul records: drums on one side, strings on the other), or mix both.">
+    <h3><span>Mono / Stereo</span><small>a stereo sound made mono: half the memory</small></h3>
+    <div class="form">
+      <label title="Keep&#10;LEFT or RIGHT: only that side is kept. MONO: both sides mixed, (L + R) / 2.">Keep</label><select data-p="which" data-str><option value="left">LEFT</option><option value="right">RIGHT</option><option value="mix">MONO (L + R)</option></select><i></i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="normalize" data-tip="Normalize&#10;Brings the sound up to the maximum level without clipping. Useful for quiet samples before other effects.">
+    <h3><span>Normalize</span><small>to the maximum level, without clipping</small></h3>
+    <div class="form"><span class="txt">Raises the sound to full level, without clipping.</span></div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
+  <div class="lcd" data-op="reverse" data-tip="Reverse&#10;Makes a copy of the sound played backwards.">
+    <h3><span>Reverse</span><small>the sound backwards</small></h3>
+    <div class="form"><span class="txt">The sound, played backwards.</span></div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+</main>
+<script src="app.js"></script>
+<script src="tips.js"></script>
+<script>
+"use strict";
+// Mac: ⌘ (Cmd) does what Ctrl does on Windows (Ctrl+click is a right click on a Mac),
+// and the "delete" key (Backspace) clears, as Del does on Windows.
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const modKey = ev => MAC ? ev.metaKey : ev.ctrlKey;
+const isDel = ev => ev.key === "Delete" || (MAC && ev.key === "Backspace");
+// the help texts, written for Windows, said the Mac way (also those written later)
+const macText = t => t.replace(/Ctrl\+(click|drag)/g, "⌘+$1").replace(/Ctrl\+Shift\+/g, "⇧⌘").replace(/Ctrl\+/g, "⌘").replace(/\bCtrl\b/g, "⌘")
+  .replace(/\(Explorer\)/g, "(Finder)").replace(/\bExplorer\b/g, "Finder")
+  .replace(/\bDel\b/g, "Delete").replace(/Alt\+/g, "⌥");
+const MACRE = /Ctrl|Explorer|\bDel\b|Alt\+/;
+function macLabels(root) {
+  const fixEl = e => { if (e.title && MACRE.test(e.title)) e.title = macText(e.title); };
+  if (root.nodeType === 3) { if (MACRE.test(root.nodeValue)) root.nodeValue = macText(root.nodeValue); return; }
+  if (root.nodeType !== 1) return;
+  fixEl(root); root.querySelectorAll("[title]").forEach(fixEl);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (MACRE.test(n.nodeValue)) n.nodeValue = macText(n.nodeValue);
+}
+if (MAC) {
+  for (const f of ["alert", "confirm", "prompt"]) { const o = window[f].bind(window); window[f] = (m, ...r) => o(typeof m === "string" ? macText(m) : m, ...r); }
+  document.addEventListener("DOMContentLoaded", () => {
+    macLabels(document.body);
+    new MutationObserver(ms => { for (const m of ms) {
+      if (m.type === "attributes") macLabels(m.target);
+      else if (m.type === "characterData") macLabels(m.target);
+      else m.addedNodes.forEach(macLabels); } })
+      .observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"]});
+  });
+}
+const $ = s => document.querySelector(s);
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const BC = new BroadcastChannel("mpc60");
+let P = null, pad = 0, node = null;
+
+const G = [13,14,15,15,16,17,19,20,21,22,24,25,27,28,30,32,34,36,38,41,43,46,49,52,55,58,62,66,70,74,79,84,89,95,101,107,114,121,128,136,145,154,164,174,185,196,208,221,235,250,266,282,300,319,339,360,383,407,432,459,488,519,552,587,624,663,705,750,798,850,904,963,1025,1092,1164,1240,1323,1412,1507,1610,1722,1843,1974,2118,2275,2447,2638,2850,3087,3354,3657,4007,4413,4895,5475,6193,7108,8321,10023,12606];
+const CHZ = [10,11,11,12,12,13,14,15,15,16,17,18,19,20,21,22,24,25,26,28,29,31,32,34,36,38,40,42,45,47,50,53,55,58,62,65,69,72,76,81,85,90,95,100,105,111,117,124,131,138,145,153,162,171,180,190,200,211,223,235,248,262,276,291,307,324,342,361,381,402,424,447,471,497,525,554,584,616,650,686,723,763,805,849,896,945,997,1052,1110,1171,1236,1303,1375,1451,1530,1615,1703,1797,1896,2000];
+const SYNC = ["4bars","2bars","1bar","1/2","1/4","1/8","1/16","1/32","1/64","1/128"];
+
+function say(t, err) { const m = $("#msg"); m.textContent = t; m.className = err ? "err" : ""; }
+async function api(path, body) {
+  const r = await fetch("api/" + path, body === undefined ? {} : {method: "POST", body: JSON.stringify(body)});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+function stop() { if (node) { try { node.stop(); } catch (e) {} node = null; } }
+async function play(url) {
+  if (AC.state === "suspended") await AC.resume();
+  const r = await fetch(url);
+  if (!r.ok) { let m = "error"; try { m = (await r.json()).error; } catch (e) {} throw new Error(m); }
+  const ab = await AC.decodeAudioData(await r.arrayBuffer());
+  stop(); node = AC.createBufferSource(); node.buffer = ab; node.connect(AC.destination); node.start();
+}
+function hints() {
+  const c = Math.max(0, Math.min(99, Number($('[data-p=cutoff]').value) || 0)), r = Math.max(0, Math.min(109, Number($('[data-op=filter] [data-p=rate]').value) || 0));
+  const hz = 40000 / Math.PI * Math.atan(G[c] / 4096);
+  $('[data-h=cutoff]').textContent = hz >= 1000 ? (hz / 1000).toFixed(1) + " kHz" : Math.round(hz) + " Hz";
+  $('[data-h=rate]').textContent = r > 99 ? SYNC[r - 100] : (CHZ[r] < 1000 ? (CHZ[r] / 100).toFixed(2) : (CHZ[r] / 100).toFixed(1)) + " Hz";
+}
+function prmOf(card) {
+  const o = {};
+  for (const el of card.querySelectorAll("[data-p]")) o[el.dataset.p] = el.hasAttribute("data-str") ? el.value : Number(el.value);
+  return o;
+}
+function opOf(card) { const op = card.dataset.op; return op === "stereo" ? prmOf(card).which : op; }
+function showWho() {
+  if (!P) return;
+  const d = P.pads[pad];
+  $("#pad").value = pad;
+  $("#who").textContent = d.sound ? `${d.sound}${d.stereo ? " (stereo)" : ""} · Tune ${d.tune}` : "(empty pad)";
+}
+async function loadProgram() {
+  P = await api("program");
+  const s = $("#pad"), keep = s.value;
+  s.innerHTML = "";
+  P.pads.forEach((d, i) => s.add(new Option(`${d.label}${d.sound ? " " + d.sound : ""}`, i)));
+  s.value = keep || pad;
+  showWho();
+}
+async function busy(card, fn) {
+  card.classList.add("busy");
+  try { await fn(); } catch (e) { say(e.message || String(e), true); } finally { card.classList.remove("busy"); }
+}
+function setup() {
+  const n = $("#rateN");
+  for (let i = 0; i <= 240; i++) n.add(new Option(`${(40 * Math.pow(2, -i / 120)).toFixed(1)} kHz (${Math.round(100 * Math.pow(2, -i / 120))} %)`, i));
+  n.value = 68;
+  const t = $("#rateT");
+  n.addEventListener("change", () => { t.value = n.value; });
+  t.addEventListener("input", () => { const v = Math.max(0, Math.min(240, Math.round(Number(t.value) || 0))); n.value = v; });
+  t.addEventListener("wheel", ev => { ev.preventDefault();
+    t.value = Math.max(0, Math.min(240, Number(t.value) + (ev.deltaY < 0 ? 1 : -1) * (ev.shiftKey ? 10 : 1))); n.value = t.value; }, {passive: false});
+  for (let b = 12; b >= 1; b--) $("#rateBits").add(new Option(b + (b === 12 ? " (as is)" : ""), b));
+  const syncUi = () => { const on = $("#stSync").value === "1"; $("#stPct").disabled = on;
+    for (const el of document.querySelectorAll('[data-p=bars],[data-p=bpm]')) if (el.closest('[data-op=stretch]')) el.disabled = !on; };
+  $("#stSync").onchange = syncUi; syncUi();
+  for (const el of document.querySelectorAll("input[data-p]")) {
+    el.addEventListener("input", hints);
+    el.addEventListener("wheel", ev => { ev.preventDefault();
+      const st = (Number(el.step) || 1) * (ev.shiftKey ? 10 : 1), v = Number(el.value) + (ev.deltaY < 0 ? st : -st);
+      el.value = Math.max(Number(el.min), Math.min(Number(el.max), Math.round(v * 10) / 10)); hints(); }, {passive: false});
+  }
+  for (const card of document.querySelectorAll("[data-op]")) {
+    card.querySelector(".hear").onclick = () => busy(card, async () => {
+      if (!P.pads[pad].sound) throw new Error("No sound on this pad.");
+      say("Working…");
+      await play(`api/preview?pad=${pad}&op=${opOf(card)}&prm=${encodeURIComponent(JSON.stringify(prmOf(card)))}&t=${Date.now()}`);
+      say(`Preview: ${card.querySelector("h3 span").textContent.replace(/=/g, "").trim()} on ${P.pads[pad].label}.`);
+    });
+    card.querySelector(".print").onclick = () => busy(card, async () => {
+      if (!P.pads[pad].sound) throw new Error("No sound on this pad.");
+      say("Working…");
+      const r = await api("fx", {pad, op: opOf(card), prm: prmOf(card)});
+      await loadProgram();
+      BC.postMessage({type: "reload", pad});
+      say(`${r.name} made and placed on ${P.pads[pad].label} (${r.seconds.toFixed(2)} s). Ctrl+Z in the main window to undo.`);
+    });
+  }
+  $("#pad").onchange = () => { pad = Number($("#pad").value); showWho(); BC.postMessage({type: "pick", pad}); };
+  $("#stop").onclick = stop;
+  $("#hearPad").onclick = () => play(`api/playpad?pad=${pad}&t=${Date.now()}`).catch(e => say(e.message, true));
+  window.addEventListener("keydown", ev => { if (ev.key === "Escape") stop(); });
+  BC.onmessage = ev => {
+    const m = ev.data || {};
+    if (m.type === "sel") { pad = m.pad; loadProgram().catch(() => {}); }
+    if (m.type === "reload" && m.pad === undefined) loadProgram().catch(() => {});
+  };
+  hints();
+}
+const EMBED = new URLSearchParams(location.search).has("embed");
+function postHeight() {   // height of the tallest effect, so the page does not jump when changing tabs
+  if (!EMBED) return;
+  const cards = [...document.querySelectorAll("main>.lcd")], on = cards.find(c => c.classList.contains("on"));
+  let h = 0;
+  for (const c of cards) { cards.forEach(k => k.classList.toggle("on", k === c)); h = Math.max(h, document.body.getBoundingClientRect().height); }
+  cards.forEach(k => k.classList.toggle("on", k === on));
+  parent.postMessage({type: "fxh", h: Math.ceil(h) + 4}, location.origin);
+}
+function setupTabs() {
+  document.body.classList.add("tabbed");
+  if (EMBED) { document.body.classList.add("embed"); document.documentElement.classList.add("embed"); $("#msg").textContent = ""; }
+  const cards = [...document.querySelectorAll("main>.lcd")], tabs = $("#tabs");
+  let cur = 0; try { cur = Number(localStorage.getItem("mpc60fx3") || 0) || 0; } catch (e) {}
+  const show = i => {
+    cur = Math.max(0, Math.min(cards.length - 1, i));
+    cards.forEach((c, k) => c.classList.toggle("on", k === cur));
+    [...tabs.children].forEach((b, k) => b.classList.toggle("on", k === cur));
+    try { localStorage.setItem("mpc60fx3", cur); } catch (e) {}
+    postHeight();
+  };
+  cards.forEach((c, i) => {
+    const b = document.createElement("button"); b.className = "key light";
+    b.textContent = c.querySelector("h3 span").textContent.replace(/=/g, "").trim();
+    b.title = c.dataset.tip || "";
+    b.onclick = () => show(i); tabs.appendChild(b);
+  });
+  show(cur);
+  new ResizeObserver(postHeight).observe(document.body);
+}
+setup();
+setupTabs();
+loadProgram().then(() => BC.postMessage({type: "hello"})).catch(e => say(e.message, true));
+</script>
+</body>
+</html>

@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<title>MPC60 Studio · Sequencer</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--case:#dddcd8;--dark:#3c3d40;--lcd:#1f8fd6;--lcd2:#1a7cc0;--lcdtxt:#e8f6ff;--lcddim:#9fd3f5;--rec:#b8322a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--case);font-family:"Segoe UI",Arial,sans-serif;color:#222}
+body{display:flex;flex-direction:column}
+.bar{display:flex;gap:10px;align-items:center;padding:6px 12px;background:linear-gradient(#e6e5e1,#d3d2ce);border-bottom:1px solid #a9a8a4;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:10px;margin-right:6px;white-space:nowrap}
+.logo b{font-family:"Rockwell Extra Bold","Rockwell",Clarendon,"Bookman Old Style",Georgia,serif;font-weight:900;font-size:24px;color:#c8202a;letter-spacing:1px}
+.logo em{font-family:"Segoe Script","Brush Script MT","Lucida Handwriting",cursive;font-style:normal;font-size:18px;color:#1d1d1f}
+.key{background:linear-gradient(#f1ead3,#d9cfb0);color:#262626;border:1px solid #988f78;border-radius:3px;padding:3px 9px;
+  box-shadow:0 2px 0 #8f8873,0 1px 0 #fff8 inset;font-size:13px;white-space:nowrap;cursor:pointer;font-family:inherit}
+.key:hover{filter:brightness(1.05)}.key:active{transform:translateY(1px);box-shadow:0 1px 0 #8f8873}
+.key.on{box-shadow:0 2px 0 #8f8873,inset 0 3px 0 #e23a2e;font-weight:600}
+.key.red{background:linear-gradient(#cf4a3e,#b8322a);color:#fff;border-color:#6e1d18;box-shadow:0 2px 0 #6e1d18}
+select,input{font:inherit;font-size:13px;background:#f7f6f2;border:1px solid #9a998f;border-radius:2px;padding:2px 4px}
+input[type=number]{width:62px}
+.grp{display:flex;gap:5px;align-items:center}
+.sep{width:1px;align-self:stretch;background:#a9a8a4}
+.lcdbar{margin:8px 10px 0;background:linear-gradient(var(--lcd),var(--lcd2));color:var(--lcdtxt);border:6px solid var(--dark);border-radius:4px;
+  padding:6px 10px;font-family:Consolas,"Lucida Console",monospace;font-size:13px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lcdbar input,.lcdbar select{background:#0d5f99;color:var(--lcdtxt);border:1px solid var(--lcddim);font-family:inherit}
+.lcdbar .key{font-family:"Segoe UI",Arial,sans-serif}
+.fld.on{background:linear-gradient(#e7e1c8,#cfc4a0);box-shadow:inset 0 3px 0 #e23a2e;font-weight:600}
+#info{font-weight:bold}
+#wrap{flex:1;min-height:0;overflow:auto;margin:8px 10px 4px;border:6px solid var(--dark);border-radius:4px;background:#0b2e47}
+#cv{display:block;cursor:crosshair}
+#msg{padding:2px 12px;font-size:13px;min-height:1.3em}
+#msg.err{color:#a8321f;font-weight:600}
+#help{font-size:12px;color:#555;padding:0 12px 6px}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="bar">
+  <span class="logo"><b>MPC60XL</b><em>Sequencer</em></span>
+  <span class="grp">Partition <select id="part"></select> File <select id="seq"></select> <select id="allSeq" hidden title="The sequences in the .ALL file"></select></span>
+  <span class="grp">Track <select id="trk"></select></span>
+  <span class="grp" title="Sounds&#10;The program whose sounds play the sequence here.">Sounds <select id="pgm"></select></span>
+  <span class="sep"></span>
+  <span class="grp" id="banks"></span>
+  <span class="sep"></span>
+  <span class="grp">Res <select id="res"></select> Zoom <select id="zoom"><option value="0.5">½ bar</option><option value="1" selected>1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option></select></span>
+  <span class="grp"><button class="key" id="barL">◀</button><span id="barTxt">Bar 1/1</span><button class="key" id="barR">▶</button></span>
+  <span class="sep"></span>
+  <span class="grp"><button class="key red" id="play">▶ Play</button> Tempo <input type="number" id="bpm" min="30" max="300" step="0.1" value="90"></span>
+  <span class="sep"></span>
+  <span class="grp"><button class="key" id="undo" title="Ctrl+Z">↶</button><button class="key" id="redo" title="Ctrl+Y">↷</button>
+    <button class="key red" id="save" title="Ctrl+S">Save</button><button class="key" id="saveAs">Save as…</button></span>
+</div>
+<div class="lcdbar">
+  <span class="grp"><button class="key fld on" data-f="0">1 Vel</button><button class="key fld" data-f="1">2 Tune</button><button class="key fld" data-f="2">3 Decay</button><button class="key fld" data-f="3">4 Shift</button><button class="key fld" data-f="4">5 Swing</button></span>
+  <span class="grp"><button class="key" id="minus">−</button><button class="key" id="plus">+</button></span>
+  <span class="grp"><button class="key" id="bDup" title="Ctrl+D">Dup</button><button class="key" id="bCopy" title="Ctrl+C">Copy</button><button class="key" id="bPaste" title="Ctrl+V: at the cursor">Paste</button><button class="key" id="bDel" title="Del">Erase</button></span>
+  <span class="grp">Zone <select id="scope"><option value="0">the screen</option><option value="1">whole sequence</option></select></span>
+  <span id="info"></span>
+</div>
+<div id="msg"></div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="help">Click = place · click a note = select it (Ctrl / Shift = add more) · drag in empty space = selection box · drag notes = move them (steps and pads; Alt = by tick) · double-click = erase · pad name = the whole row · ruler = the column · 1-5 = field, + / − or wheel = adjust · Alt+arrows = move · Ctrl+D duplicate · bottom graph: click / drag = draw the values of the cursor's pad</div>
+<script src="app.js"></script>
+<script src="tips.js"></script>
+<script>
+"use strict";
+// Mac: ⌘ (Cmd) does what Ctrl does on Windows (Ctrl+click is a right click on a Mac),
+// and the "delete" key (Backspace) clears, as Del does on Windows.
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const modKey = ev => MAC ? ev.metaKey : ev.ctrlKey;
+const isDel = ev => ev.key === "Delete" || (MAC && ev.key === "Backspace");
+// the help texts, written for Windows, said the Mac way (also those written later)
+const macText = t => t.replace(/Ctrl\+(click|drag)/g, "⌘+$1").replace(/Ctrl\+Shift\+/g, "⇧⌘").replace(/Ctrl\+/g, "⌘").replace(/\bCtrl\b/g, "⌘")
+  .replace(/\(Explorer\)/g, "(Finder)").replace(/\bExplorer\b/g, "Finder")
+  .replace(/\bDel\b/g, "Delete").replace(/Alt\+/g, "⌥");
+const MACRE = /Ctrl|Explorer|\bDel\b|Alt\+/;
+function macLabels(root) {
+  const fixEl = e => { if (e.title && MACRE.test(e.title)) e.title = macText(e.title); };
+  if (root.nodeType === 3) { if (MACRE.test(root.nodeValue)) root.nodeValue = macText(root.nodeValue); return; }
+  if (root.nodeType !== 1) return;
+  fixEl(root); root.querySelectorAll("[title]").forEach(fixEl);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (MACRE.test(n.nodeValue)) n.nodeValue = macText(n.nodeValue);
+}
+if (MAC) {
+  for (const f of ["alert", "confirm", "prompt"]) { const o = window[f].bind(window); window[f] = (m, ...r) => o(typeof m === "string" ? macText(m) : m, ...r); }
+  document.addEventListener("DOMContentLoaded", () => {
+    macLabels(document.body);
+    new MutationObserver(ms => { for (const m of ms) {
+      if (m.type === "attributes") macLabels(m.target);
+      else if (m.type === "characterData") macLabels(m.target);
+      else m.addedNodes.forEach(macLabels); } })
+      .observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"]});
+  });
+}
+const $ = s => document.querySelector(s);
+const RES = [["1/4",96],["1/8",48],["1/8T",32],["1/16",24],["1/16T",16],["1/32",12]];
+const FIELDS = ["Vel", "Tune", "Decay", "Shift", "Swing"];
+const HEAD = 170, RULER = 24, ROWH = 26, LANE = 130, GAP = 10;
+const cv = $("#cv"), g = cv.getContext("2d");
+let P = null, SEQ = null, notes = [], file = null, dirty = false, clip = null;
+let bank = 0, track = 1, res = 3, zoom = 1, bar = 0, field = 0;
+let sel = new Set(), cur = {row: 0, col: 0}, undoS = [], redoS = [];
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const bc = "BroadcastChannel" in window ? new BroadcastChannel("mpc60") : null;
+
+function say(t, err) { $("#msg").textContent = t; $("#msg").className = err ? "err" : ""; }
+async function api(path, body) {
+  const r = await fetch("api/" + path, body === undefined ? {} : {method: "POST", body: JSON.stringify(body)});
+  const j = await r.json(); if (j.error) { const e = new Error(j.error); if (j.full) e.full = j; throw e; } return j;
+}
+const st = () => RES[res][1];
+const swingable = () => st() === 48 || st() === 24;
+const seqLen = () => SEQ ? SEQ.length : 384;
+const tuneOf = n => (n.var - 64) * 2;
+const inTrk = n => track === 0 || n.track === track;
+function barStart(b) { return SEQ ? SEQ.bars[Math.min(b, SEQ.bars.length - 1)].start : b * 384; }
+function view() {
+  const s = st(), b0 = barStart(bar), span = Math.round(384 * zoom), cols = Math.max(1, Math.round(span / s));
+  return {s, v0: b0, span, cols, c0: Math.round(b0 / s), cw: (cv.width - HEAD) / cols};
+}
+function rows() { return P ? P.pads.slice(bank * 16, bank * 16 + 16) : []; }
+function trackFor(note) { if (track) return track; const c = {}; for (const n of notes) if (n.note === note) c[n.track] = (c[n.track] || 0) + 1;
+  const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return best ? Number(best[0]) : 1; }
+function retick(n) { n.tick = Math.max(0, Math.min(seqLen() - 1, n.home + n.so + n.sh)); }
+function noteAtCell(note, c) {
+  const s = st(), g0 = c * s; let best = null, bd = 1e9;
+  for (const n of notes) { if (!inTrk(n) || n.note !== note) continue; const d = n.home - g0;
+    if (d >= -s / 2 && d < s / 2 && Math.abs(d) < bd) { bd = Math.abs(d); best = n; } }
+  return best;
+}
+function snapshot() { undoS.push(JSON.stringify(notes)); if (undoS.length > 200) undoS.shift(); redoS = []; dirty = true; }
+function restore(json) { notes = JSON.parse(json); sel.clear(); dirty = true; draw(); }
+const curNote = () => { const d = rows()[cur.row]; return d ? noteAtCell(d.note, view().c0 + cur.col) : null; };
+function targets() { if (sel.size) return [...sel]; const n = curNote(); return n ? [n] : []; }
+
+// ------------------------------------------------------------- drawing
+function size() { cv.width = Math.max(700, $("#wrap").clientWidth - 2); cv.height = RULER + 16 * ROWH + GAP + LANE + 4; }
+function xOf(t, V) { return HEAD + (t - V.v0) / V.s * V.cw; }
+function draw() {
+  if (!P) return;
+  const V = view(), W = cv.width, H = cv.height;
+  g.fillStyle = "#b8cc52"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#aabf47"; g.fillRect(0, 0, W, RULER);
+  g.font = "11px Consolas, monospace";
+  for (let c = 0; c <= V.cols; c++) {
+    const gc = V.c0 + c, t = gc * V.s, xx = Math.round(xOf(t, V)), beat = t % 96 === 0;
+    if (xx > W) break;
+    const isBar = SEQ && SEQ.bars.some(b => b.start === t);
+    g.fillStyle = isBar ? "#1c260c" : beat ? "#3f4d17" : "#6d7f2a"; g.fillRect(xx, isBar ? 0 : beat ? 9 : 16, 1, isBar ? RULER : beat ? 15 : 8);
+    if (beat && c < V.cols && SEQ) { const bi = SEQ.bars.findIndex(b => t >= b.start && t < b.start + b.len);
+      if (bi >= 0) { g.fillStyle = "#1c260c"; g.fillText(`${bi + 1}.${Math.floor((t - SEQ.bars[bi].start) / 96) + 1}`, xx + 3, 10); } }
+  }
+  const R = rows();
+  for (let r = 0; r < 16; r++) {
+    const y = RULER + r * ROWH, d = R[r];
+    g.fillStyle = r % 2 ? "#aec34a" : "#b8cc52"; g.fillRect(HEAD, y, W - HEAD, ROWH);
+    for (let c = 0; c < V.cols; c++) { const xx = Math.round(xOf((V.c0 + c) * V.s, V));
+      g.fillStyle = ((V.c0 + c) * V.s) % 96 === 0 ? "#7d9131" : "#91a63b"; g.fillRect(xx, y + 2, 1, ROWH - 4); }
+    g.fillStyle = r === cur.row ? "#879c36" : "#a6bb45"; g.fillRect(0, y, HEAD - 2, ROWH - 1);
+    g.fillStyle = "#1c260c"; g.font = "bold 12px Consolas, monospace"; g.fillText(d ? d.label : "", 6, y + 12);
+    g.font = "11px Consolas, monospace"; g.fillStyle = d && d.sound ? "#26330f" : "#3f4d17";
+    g.fillText(d ? (d.sound || "(empty)").slice(0, 16) : "", 6, y + 23);
+    g.fillStyle = "#3f4d17"; g.fillText(d ? "n" + d.note : "", HEAD - 34, y + 12);
+  }
+  for (const n of notes) {
+    if (!inTrk(n) || n.tick < V.v0 - V.s || n.tick >= V.v0 + V.span) continue;
+    const r = R.findIndex(d => d.note === n.note); if (r < 0) continue;
+    const y = RULER + r * ROWH, xx = xOf(n.tick, V), w = Math.max(4, V.cw - 3), h = 3 + Math.round(n.vel / 127 * (ROWH - 8));
+    if (xx < HEAD - 2 || xx > W) continue;
+    const on = n.sh === 0 && n.home % V.s === 0, s = sel.has(n);
+    if (s) { g.fillStyle = "#1c260c"; g.fillRect(xx - 1, y + 1, w + 2, ROWH - 2); }
+    g.fillStyle = s ? "#b8cc52" : "#1c260c"; g.strokeStyle = g.fillStyle; g.lineWidth = 2;
+    if (on) g.fillRect(xx + 1, y + ROWH - 3 - h, w - 2, h); else g.strokeRect(xx + 2, y + ROWH - 2 - h, w - 4, h - 1);
+    g.fillStyle = "#b3261a"; g.fillRect(xx + 1, y + ROWH - 3, Math.max(1, Math.round((w - 2) * Math.min(99, n.decay) / 99)), 2);
+    const tu = tuneOf(n);
+    if (tu && V.cw > 24) { g.fillStyle = s ? "#1c260c" : "#b8cc52"; g.font = "10px Consolas, monospace"; g.fillText((tu > 0 ? "+" : "") + tu, xx + 3, y + ROWH - 5); }
+  }
+  if (band) { g.strokeStyle = "#8e1f14"; g.setLineDash([4, 3]); g.lineWidth = 1; g.strokeRect(Math.min(band.x0, band.x1) + .5, Math.min(band.y0, band.y1) + .5, Math.abs(band.x1 - band.x0), Math.abs(band.y1 - band.y0)); g.setLineDash([]); }
+  { const xx = Math.round(xOf((V.c0 + cur.col) * V.s, V)), y = RULER + cur.row * ROWH;
+    g.strokeStyle = "#8e1f14"; g.lineWidth = 2; g.strokeRect(xx + 1, y + 1, Math.max(4, V.cw) - 2, ROWH - 3); }
+  drawLane(V);
+  if (playT >= 0 && playT >= V.v0 && playT < V.v0 + V.span) { g.fillStyle = "#b3261a"; g.fillRect(Math.round(xOf(playT, V)), 0, 2, H); }
+  $("#barTxt").textContent = `Bar ${bar + 1}/${SEQ ? SEQ.bars.length : 1}`;
+  info();
+}
+function laneVal(n, f) { return f === 0 ? n.vel / 127 : f === 1 ? tuneOf(n) / 128 : f === 2 ? n.decay / 99 : f === 3 ? n.sh / 96 : (n.sw - 50) / 25; }
+function drawLane(V) {
+  const y0 = RULER + 16 * ROWH + GAP, W = cv.width, d = rows()[cur.row], signed = field === 1 || field === 3;
+  g.fillStyle = "#b2c64d"; g.fillRect(0, y0, W, LANE);
+  g.fillStyle = "#a6bb45"; g.fillRect(0, y0, HEAD - 2, LANE);
+  g.fillStyle = "#1c260c"; g.font = "bold 12px Consolas, monospace"; g.fillText(`${d ? d.label : ""}  ${FIELDS[field]}`, 6, y0 + 16);
+  g.font = "11px Consolas, monospace"; g.fillStyle = "#3f4d17"; g.fillText("graph of the", 6, y0 + 32); g.fillText("cursor's pad", 6, y0 + 46);
+  const mid = signed ? y0 + LANE / 2 : y0 + LANE - 6, amp = signed ? LANE / 2 - 8 : LANE - 14;
+  g.fillStyle = "#7d9131"; g.fillRect(HEAD, mid, W - HEAD, 1);
+  for (let c = 0; c <= V.cols; c++) { const t = (V.c0 + c) * V.s; if (t % 96) continue; g.fillStyle = "#91a63b"; g.fillRect(Math.round(xOf(t, V)), y0, 1, LANE); }
+  if (!d) return;
+  for (const n of notes) {
+    if (!inTrk(n) || n.note !== d.note || n.tick < V.v0 || n.tick >= V.v0 + V.span) continue;
+    const xx = xOf(n.tick, V), w = Math.max(4, Math.min(V.cw - 4, 18)), v = laneVal(n, field), h = Math.round(v * amp);
+    const top = signed ? Math.min(mid, mid - h) : mid - Math.max(2, h), hh = signed ? Math.max(2, Math.abs(h)) : Math.max(2, h);
+    g.fillStyle = sel.has(n) ? "#8e1f14" : "#1c260c"; g.fillRect(xx + 1, top, w, hh);
+  }
+}
+function info() {
+  const tg = targets(), one = tg.length === 1 ? tg[0] : null;
+  if (!SEQ) { $("#info").textContent = ""; return; }
+  if (!tg.length) { $("#info").textContent = `${notes.filter(inTrk).length} notes ${track ? "track " + track : "(all tracks)"} · field ${FIELDS[field]}`; return; }
+  if (!one) { $("#info").textContent = `${tg.length} notes selected · field ${FIELDS[field]}`; return; }
+  const d = P.pads.find(p => p.note === one.note), b = SEQ.bars.findIndex(x => one.tick >= x.start && one.tick < x.start + x.len), pos = one.tick - (SEQ.bars[b] || {start: 0}).start;
+  const sg = v => (v > 0 ? "+" : "") + v;
+  $("#info").textContent = `${d ? d.label : "n" + one.note} ${String(b + 1).padStart(3, "0")}.${Math.floor(pos / 96) + 1}.${String(pos % 96).padStart(2, "0")} · V ${one.vel} · T ${sg(tuneOf(one))} · D ${one.decay} · S ${sg(one.sh)} · Sw ${one.sw}`;
+}
+
+// ------------------------------------------------------------- editing
+function scopeNotes() {
+  const V = view(), all = $("#scope").value === "1";
+  return notes.filter(n => inTrk(n) && (all || (n.tick >= V.v0 - V.s / 2 && n.tick < V.v0 + V.span - V.s / 2)));
+}
+function swingOne(n, sw) {
+  const s = st(), c = Math.round(n.home / s);
+  n.sw = sw; n.so = (c % 2 === 1 && n.home === c * s) ? Math.round((sw - 50) / 50 * s) : 0; retick(n);
+}
+function setVal(n, f, v) {
+  if (f === 0) n.vel = Math.max(1, Math.min(127, Math.round(v)));
+  if (f === 1) n.var = Math.max(0, Math.min(127, 64 + Math.round(v / 2)));
+  if (f === 2) n.decay = Math.max(0, Math.min(99, Math.round(v)));
+  if (f === 3) { n.sh = Math.max(-96, Math.min(96, Math.round(v))); retick(n); }
+  if (f === 4) swingOne(n, Math.max(50, Math.min(75, Math.round(v))));
+}
+function getVal(n, f) { return [n.vel, tuneOf(n), n.decay, n.sh, n.sw][f]; }
+function adjust(d) {
+  const tg = targets();
+  if (!tg.length) return say("No note under the cursor: click a note or make a selection.", true);
+  if (field === 4 && !swingable()) return say("Swing is set at Res 1/8 or 1/16.", true);
+  snapshot();
+  const step = [4, 10, 1, 1, 1][field];
+  for (const n of tg) setVal(n, field, getVal(n, field) + d * step);
+  if (field === 4 && !tg.some(n => n.so)) say("Swing: only notes on an off-beat (2nd, 4th… step) move.");
+  draw();
+}
+function defDecay(note) { const n = notes.find(x => x.note === note); return n ? n.decay : 35; }
+function mk(t, note) { return {tick: t, home: t, so: 0, sh: 0, sw: 50, track: trackFor(note), note, vel: 100, var: 64, decay: defDecay(note), x: 0}; }
+function toggle(r, c) {
+  const d = rows()[r]; if (!d) return;
+  const n = noteAtCell(d.note, c);
+  snapshot();
+  if (n) { notes = notes.filter(x => x !== n); sel.delete(n); }
+  else { const t = c * st(); if (t >= seqLen()) { undoS.pop(); return; }
+    const m = mk(t, d.note); notes.push(m); sel = new Set([m]); playNote(m); }
+  draw();
+}
+function moveSel(dc, dr, ticks) {
+  if (!sel.size) return say("Select some notes first.", true);
+  const R = rows(), s = ticks ? 1 : st();
+  snapshot();
+  for (const n of sel) {
+    if (dc) { n.home = Math.max(0, Math.min(seqLen() - 1, n.home + dc * s)); retick(n); }
+    if (dr) { const r = R.findIndex(d => d.note === n.note), nr = r + dr; if (r >= 0 && nr >= 0 && nr < 16) n.note = R[nr].note; }
+  }
+  draw();
+}
+function dup() {
+  if (!sel.size) return say("Select some notes first.", true);
+  const hs = [...sel].map(n => n.home), len = Math.ceil((Math.max(...hs) - Math.min(...hs) + 1) / st()) * st();
+  snapshot();
+  const add = [...sel].map(n => ({...n, order: undefined, home: n.home + len})).filter(n => n.home < seqLen());
+  add.forEach(retick); notes.push(...add); sel = new Set(add); draw();
+  say(`${add.length} note(s) duplicated right after.`);
+}
+function copySel() { if (!sel.size) return say("Select some notes first.", true);
+  const lo = Math.min(...[...sel].map(n => n.home)); clip = [...sel].map(n => ({...n, order: undefined, home: n.home - lo})); say(`${clip.length} note(s) copied: place the cursor, then Ctrl+V.`); }
+function paste() { if (!clip) return say("Nothing copied.", true);
+  const at0 = (view().c0 + cur.col) * st(); snapshot();
+  const add = clip.map(n => ({...n, home: n.home + at0})).filter(n => n.home < seqLen()); add.forEach(retick);
+  notes.push(...add); sel = new Set(add); draw(); }
+function delSel() { if (!sel.size) return; snapshot(); notes = notes.filter(n => !sel.has(n)); sel.clear(); draw(); }
+
+// ------------------------------------------------------------- playing
+const bufs = new Map(); let playT = -1, playTimer = null, playStart = 0, playFrom = 0;
+async function buf(pad) {
+  if (bufs.has(pad)) return bufs.get(pad);
+  const p = fetch(`api/playpad?pad=${pad}`).then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? AC.decodeAudioData(b) : null).catch(() => null);
+  bufs.set(pad, p); return p;
+}
+async function playNote(n, when) {
+  if (AC.state === "suspended") await AC.resume();
+  const pad = P.pads.findIndex(d => d.note === n.note); if (pad < 0) return;
+  const b = await buf(pad); if (!b) return;
+  const s = AC.createBufferSource(), gn = AC.createGain();
+  s.buffer = b; s.playbackRate.value = Math.pow(2, tuneOf(n) / 120); gn.gain.value = n.vel / 127;
+  s.connect(gn); gn.connect(AC.destination); s.start(when || 0);
+}
+async function play() {
+  if (playTimer) { stopPlay(); return; }
+  if (AC.state === "suspended") await AC.resume();
+  const pads = new Set(notes.filter(inTrk).map(n => P.pads.findIndex(d => d.note === n.note)).filter(p => p >= 0));
+  const got = await Promise.all([...pads].map(buf));
+  if (!pads.size || !got.some(Boolean)) say("No sound to play: this track's notes fall on no pad with a sound. Pick the sequence's program in \"Sounds\".", true);
+  const tps = () => Number($("#bpm").value) * 96 / 60;
+  playFrom = barStart(bar); playStart = AC.currentTime + 0.1; let next = playFrom;
+  $("#play").textContent = "■ Stop";
+  playTimer = setInterval(() => {
+    const now = AC.currentTime, ahead = now + 0.25, k = tps(), L = seqLen();
+    const tOf = t => playStart + (t - playFrom) / k;
+    while (tOf(next) < ahead) {
+      const lo = next % L;
+      for (const n of notes) if (inTrk(n) && n.tick >= lo && n.tick < lo + 12) playNote(n, tOf(next + (n.tick - lo)));
+      next += 12;
+    }
+    playT = Math.floor(playFrom + (now - playStart) * k) % L;
+    const V = view();
+    if (playT < V.v0 || playT >= V.v0 + V.span) { const bi = SEQ.bars.findIndex(b => playT >= b.start && playT < b.start + b.len); if (bi >= 0) bar = bi; }
+    draw();
+  }, 30);
+}
+function stopPlay() { clearInterval(playTimer); playTimer = null; playT = -1; $("#play").textContent = "▶ Play"; draw(); }
+
+// ------------------------------------------------------------- files
+async function loadParts() {
+  const s = await api("state"), p = $("#part"); p.innerHTML = "";
+  for (const x of s.parts) p.add(new Option(x.letter === "*" ? "floppy" : x.letter, x.letter));
+}
+async function loadSeqs(pick) {
+  const r = await api("files?part=" + encodeURIComponent($("#part").value)), s = $("#seq"); s.innerHTML = "";
+  const pg = $("#pgm"); pg.innerHTML = "";
+  pg.add(new Option(P && P.name ? `${P.name} (main window)` : "main window's program", ""));
+  for (const f of r.files) if (f.ext === "PGM") pg.add(new Option(f.name, f.name));
+  s.add(new Option("— pick —", ""));
+  for (const f of r.files) if (f.ext === "SEQ" || f.ext === "ALL") s.add(new Option(f.name, f.name));
+  if (pick) s.value = pick;
+}
+async function openSeq(part, name, idx) {
+  if (dirty && !confirm("The open sequence has unsaved changes. Discard them?")) { $("#seq").value = file ? file.name : ""; return; }
+  stopPlay();
+  const isAll = /\.ALL$/i.test(name);
+  SEQ = await api(`seq?part=${encodeURIComponent(part)}&name=${encodeURIComponent(name)}&idx=${idx || 0}`);
+  file = {part, name, idx: idx || 0, all: isAll};
+  const a = $("#allSeq"); a.hidden = !isAll;
+  if (isAll) { a.innerHTML = ""; SEQ.all.forEach(x => a.add(new Option(`${String(x.index + 1).padStart(2, "0")} ${x.name}`, x.index))); a.value = idx || 0; }
+  notes = SEQ.notes.map(n => ({tick: n.tick, home: n.tick, so: 0, sh: 0, sw: 50, track: n.track, note: n.note, vel: n.vel, var: n.var, decay: n.decay, x: n.x, order: n.order}));
+  sel.clear(); undoS = []; redoS = []; dirty = false; bar = 0;
+  $("#bpm").value = SEQ.tempo || 90;
+  const t = $("#trk"); t.innerHTML = "";
+  t.add(new Option(`All (${notes.length})`, 0));
+  const used = [...new Set(notes.map(n => n.track))].sort((a, b) => a - b);
+  for (let k = 1; k <= 99; k++) if (used.includes(k) || SEQ.tracks[k] || k <= 8)
+    t.add(new Option(`${String(k).padStart(2, "0")} ${SEQ.tracks[k] || ""}${used.includes(k) ? "  (" + notes.filter(n => n.track === k).length + ")" : ""}`, k));
+  track = used.length > 1 ? 0 : (used[0] || 1); t.value = track;
+  banks(); draw();
+  say(`${isAll ? name + " → " + SEQ.name : name}: ${SEQ.bars.length} bar(s), ${notes.length} note(s)` + (SEQ.others ? ` · ${SEQ.others} other event(s) kept as they are` : "")
+    + (isAll ? ". An .ALL is read-only; your changes are saved to a new .SEQ (Save as)." : "."));
+}
+async function save(asNew) {
+  if (!file) return;
+  if (file.all) asNew = true;
+  let newname = null;
+  if (asNew) { newname = prompt("Sequence name (.SEQ, 16 letters max):", file.all ? SEQ.name : file.name.replace(/\.SEQ$/i, "")); if (!newname) return; }
+  try {
+    const body = {part: file.part, name: file.name, idx: file.idx, newname,
+      notes: notes.map(n => ({tick: n.tick, track: n.track, note: n.note, vel: n.vel, var: n.var, decay: n.decay, x: n.x, order: n.order}))};
+    let r;
+    for (;;) {
+      try { r = await api("seq_save", body); break; }
+      catch (e) {
+        if (/already exists/.test(e.message) && !body.replace && confirm(e.message + ". Replace it?")) { body.replace = true; continue; }
+        if (!e.full) throw e;
+        const f = e.full, ok = f.parts.filter(p => p.letter !== f.full && p.free_slots >= f.need_slots && p.free_kb >= f.need_kb);
+        const L = (prompt(`${e.message}.\n\nPossible partitions: ` + ok.map(p => `${p.letter} (${p.files}/${p.max}, ${(p.free_kb / 1024).toFixed(1)} MB)`).join(", ")
+          + "\n\nLetter of the partition to save the sequence to:") || "").trim().toUpperCase();
+        if (!L) return say("Nothing was written.", true);
+        if (!ok.some(p => p.letter === L)) { alert(`Partition ${L} is not possible.`); continue; }
+        body.to = L;
+      }
+    }
+    dirty = false;
+    say(`${r.name} saved to partition ${r.part} (${r.bytes} bytes). Ctrl+Z in the main window undoes the write.`);
+    if (file.all || r.name !== file.name || r.part !== file.part) { file = {part: r.part, name: r.name, idx: 0, all: false}; $("#allSeq").hidden = true; }
+    await loadSeqs(r.name);
+  } catch (e) { say(e.message, true); }
+}
+function banks() {
+  const b = $("#banks"); b.innerHTML = "";
+  for (let k = 0; k < 4; k++) {
+    const n = P ? notes.filter(x => inTrk(x) && P.pads.slice(k * 16, k * 16 + 16).some(d => d.note === x.note)).length : 0;
+    const e = document.createElement("button"); e.className = "key" + (k === bank ? " on" : ""); e.textContent = "ABCD"[k] + (n ? ` (${n})` : "");
+    e.onclick = () => { bank = k; banks(); draw(); }; b.appendChild(e);
+  }
+}
+
+// ------------------------------------------------------------- input
+function at(ev) { const r = cv.getBoundingClientRect(); return {x: ev.clientX - r.left, y: ev.clientY - r.top}; }
+function noteAtXY(x, y) {
+  const V = view(), r = Math.floor((y - RULER) / ROWH), d = rows()[r]; if (!d || r < 0 || r > 15) return null;
+  for (const n of notes) { if (!inTrk(n) || n.note !== d.note) continue;
+    const xx = xOf(n.tick, V); if (x >= xx - 1 && x <= xx + Math.max(5, V.cw - 2)) return n; }
+  return null;
+}
+const laneY0 = () => RULER + 16 * ROWH + GAP;
+let drag = null, band = null;
+function laneSet(p, first) {
+  const V = view(), d = rows()[cur.row]; if (!d) return;
+  const y0 = laneY0(), signed = field === 1 || field === 3, mid = signed ? y0 + LANE / 2 : y0 + LANE - 6, amp = signed ? LANE / 2 - 8 : LANE - 14;
+  const t = V.v0 + (p.x - HEAD) / V.cw * V.s;
+  let best = null, bd = V.s / 2 + 1;
+  for (const n of notes) { if (!inTrk(n) || n.note !== d.note) continue; const dd = Math.abs(n.tick + V.s / 2 - t); if (dd < bd) { bd = dd; best = n; } }
+  if (!best) return;
+  const v = (mid - p.y) / amp, full = [127, 128, 99, 96, 25][field];
+  if (field === 4 && !swingable()) return say("Swing is set at Res 1/8 or 1/16.", true);
+  if (first) snapshot();
+  setVal(best, field, field === 4 ? 50 + v * full : v * full);
+  draw();
+}
+cv.addEventListener("mousedown", ev => {
+  if (!SEQ) return;
+  const p = at(ev), V = view();
+  if (p.y >= laneY0()) { if (p.x > HEAD) { drag = {lane: true}; laneSet(p, true); } return; }
+  if (p.y < RULER) {
+    if (p.x < HEAD) sel = new Set(scopeNotes().filter(n => rows().some(d => d.note === n.note)));
+    else { const gc = V.c0 + Math.floor((p.x - HEAD) / V.cw); cur.col = gc - V.c0;
+      sel = new Set(notes.filter(n => inTrk(n) && rows().some(d => d.note === n.note) && Math.round(n.home / V.s) === gc)); }
+    draw(); return;
+  }
+  const row = Math.floor((p.y - RULER) / ROWH); if (row < 0 || row > 15) return;
+  cur.row = row;
+  if (p.x < HEAD) { const d = rows()[row]; sel = new Set(scopeNotes().filter(n => d && n.note === d.note)); draw(); return; }
+  cur.col = Math.min(V.cols - 1, Math.floor((p.x - HEAD) / V.cw));
+  const n = noteAtXY(p.x, p.y);
+  if (n) {
+    if (ev.detail === 2) { snapshot(); notes = notes.filter(x => x !== n); sel.delete(n); draw(); return; }
+    if (modKey(ev) || ev.shiftKey) { sel.has(n) ? sel.delete(n) : sel.add(n); }
+    else if (!sel.has(n)) sel = new Set([n]);
+    drag = {x: p.x, y: p.y, moved: false, base: [...sel].map(m => [m, m.home, m.note, m.sh])};
+    playNote(n); draw(); return;
+  }
+  drag = {empty: true, x: p.x, y: p.y, moved: false, add: modKey(ev) || ev.shiftKey};
+});
+window.addEventListener("mousemove", ev => {
+  if (!drag) return;
+  const p = at(ev), V = view();
+  if (drag.lane) { laneSet(p, false); return; }
+  if (!drag.moved && Math.abs(p.x - drag.x) < 4 && Math.abs(p.y - drag.y) < 4) return;
+  if (drag.empty) {
+    drag.moved = true; band = {x0: drag.x, y0: drag.y, x1: p.x, y1: p.y};
+    const t0 = V.v0 + (Math.min(band.x0, band.x1) - HEAD) / V.cw * V.s, t1 = V.v0 + (Math.max(band.x0, band.x1) - HEAD) / V.cw * V.s;
+    const r0 = Math.floor((Math.min(band.y0, band.y1) - RULER) / ROWH), r1 = Math.floor((Math.max(band.y0, band.y1) - RULER) / ROWH);
+    const R = rows(); if (drag.add && !drag.keep) drag.keep = new Set(sel);
+    const keep = drag.keep || new Set();
+    sel = new Set([...keep, ...notes.filter(n => { const r = R.findIndex(d => d.note === n.note); return inTrk(n) && r >= r0 && r <= r1 && n.tick + V.s * 0.5 >= t0 && n.tick <= t1; })]);
+    draw(); return;
+  }
+  if (!drag.moved) { snapshot(); drag.moved = true; }
+  const R = rows(), dr = Math.round((p.y - drag.y) / ROWH);
+  const dt = ev.altKey ? Math.round((p.x - drag.x) / V.cw * V.s) : Math.round((p.x - drag.x) / V.cw) * V.s;
+  for (const [m, h0, n0, s0] of drag.base) {
+    if (ev.altKey) { m.home = h0; m.sh = Math.max(-96, Math.min(96, s0 + dt)); } else { m.home = Math.max(0, Math.min(seqLen() - 1, h0 + dt)); m.sh = s0; }
+    retick(m);
+    const r = R.findIndex(d => d.note === n0); if (r >= 0 && r + dr >= 0 && r + dr < 16) m.note = R[r + dr].note;
+  }
+  draw();
+});
+window.addEventListener("mouseup", () => {
+  if (drag && drag.empty && !drag.moved && SEQ) { const V = view(); toggle(cur.row, V.c0 + cur.col); }
+  drag = null; band = null; draw();
+});
+cv.addEventListener("wheel", ev => { if (!SEQ) return; ev.preventDefault();
+  const p = at(ev); if (!sel.size && p.y < laneY0()) { const n = noteAtXY(p.x, p.y); if (n) sel = new Set([n]); }
+  adjust(ev.deltaY < 0 ? 1 : -1); }, {passive: false});
+window.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT" || !SEQ) return;
+  const V = view(), k = ev.key, c = modKey(ev);
+  if (c && k.toLowerCase() === "z" && ev.shiftKey) { ev.preventDefault(); $("#redo").onclick(); return; }
+  if (c && k.toLowerCase() === "z") { ev.preventDefault(); $("#undo").onclick(); return; }
+  if (c && k.toLowerCase() === "y") { ev.preventDefault(); $("#redo").onclick(); return; }
+  if (c && k.toLowerCase() === "a") { ev.preventDefault(); sel = new Set(scopeNotes()); draw(); return; }
+  if (c && k.toLowerCase() === "s") { ev.preventDefault(); save(false); return; }
+  if (c && k.toLowerCase() === "d") { ev.preventDefault(); dup(); return; }
+  if (c && k.toLowerCase() === "c") { ev.preventDefault(); copySel(); return; }
+  if (c && k.toLowerCase() === "v") { ev.preventDefault(); paste(); return; }
+  if (k.length === 1 && "12345".includes(k) && !c) { setField(Number(k) - 1); return; }
+  if (ev.altKey && k.startsWith("Arrow")) { ev.preventDefault();
+    moveSel(k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : 0, k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : 0, ev.shiftKey); return; }
+  if (k === "ArrowLeft") { ev.preventDefault(); if (cur.col > 0) cur.col--; else if (bar > 0) { bar = Math.max(0, bar - Math.max(1, zoom)); cur.col = view().cols - 1; } }
+  else if (k === "ArrowRight") { ev.preventDefault(); if (cur.col < V.cols - 1) cur.col++; else if (bar + Math.max(1, zoom) < SEQ.bars.length) { bar += Math.max(1, zoom); cur.col = 0; } }
+  else if (k === "ArrowUp") { ev.preventDefault(); cur.row = Math.max(0, cur.row - 1); }
+  else if (k === "ArrowDown") { ev.preventDefault(); cur.row = Math.min(15, cur.row + 1); }
+  else if (k === "Enter" || k === " ") { ev.preventDefault(); toggle(cur.row, V.c0 + cur.col); return; }
+  else if (k === "+" || k === "=") { adjust(1); return; }
+  else if (k === "-") { adjust(-1); return; }
+  else if (k === "Delete" || k === "Backspace") { ev.preventDefault(); delSel(); return; }
+  else if (k === "Escape") { sel.clear(); }
+  else return;
+  if (k.startsWith("Arrow") && !ev.shiftKey) { const n = curNote(); sel = n ? new Set([n]) : new Set(); }
+  else if (k.startsWith("Arrow") && ev.shiftKey) { const n = curNote(); if (n) sel.add(n); }
+  draw();
+});
+function setField(f) { field = f; document.querySelectorAll(".fld").forEach(b => b.classList.toggle("on", Number(b.dataset.f) === f)); draw(); }
+
+// ------------------------------------------------------------- setup
+(async function init() {
+  for (const [i, [n]] of RES.entries()) $("#res").add(new Option(n, i));
+  $("#res").value = res;
+  document.querySelectorAll(".fld").forEach(b => b.onclick = () => setField(Number(b.dataset.f)));
+  $("#plus").onclick = () => adjust(1); $("#minus").onclick = () => adjust(-1);
+  $("#bDup").onclick = dup; $("#bCopy").onclick = copySel; $("#bPaste").onclick = paste; $("#bDel").onclick = delSel;
+  $("#res").onchange = () => { res = Number($("#res").value); cur.col = 0; draw(); };
+  $("#zoom").onchange = () => { zoom = Number($("#zoom").value); cur.col = 0; draw(); };
+  $("#barL").onclick = () => { bar = Math.max(0, bar - Math.max(1, zoom)); draw(); };
+  $("#barR").onclick = () => { if (SEQ && bar + Math.max(1, zoom) < SEQ.bars.length) bar += Math.max(1, zoom); draw(); };
+  $("#trk").onchange = () => { track = Number($("#trk").value); sel.clear(); banks(); draw(); };
+  $("#scope").onchange = draw;
+  $("#play").onclick = () => SEQ && play();
+  $("#undo").onclick = () => { if (!undoS.length) return say("Nothing to undo in the grid."); redoS.push(JSON.stringify(notes)); restore(undoS.pop()); };
+  $("#redo").onclick = () => { if (!redoS.length) return; undoS.push(JSON.stringify(notes)); restore(redoS.pop()); };
+  $("#save").onclick = () => save(false); $("#saveAs").onclick = () => save(true);
+  $("#pgm").onchange = async () => {
+    const n = $("#pgm").value; if (!n) return;
+    if (!confirm(`Load ${n} to hear the sequence? It replaces the main window's program (Ctrl+Z there to go back).`)) { $("#pgm").value = ""; return; }
+    try { await api("pgm_open", {part: $("#part").value, name: n}); P = await api("program"); bufs.clear();
+      if (bc) bc.postMessage({type: "reload"}); await loadSeqs(file ? file.name : null); banks(); draw(); say(`Sounds of ${n} loaded.`); }
+    catch (e) { say(e.message, true); }
+  };
+  $("#part").onchange = () => loadSeqs().catch(e => say(e.message, true));
+  $("#seq").onchange = () => $("#seq").value && openSeq($("#part").value, $("#seq").value, 0).catch(e => say(e.message, true));
+  $("#allSeq").onchange = () => openSeq(file.part, file.name, Number($("#allSeq").value)).catch(e => say(e.message, true));
+  window.addEventListener("resize", () => { size(); draw(); });
+  window.addEventListener("beforeunload", ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+  if (bc) bc.onmessage = ev => { if ((ev.data || {}).type === "reload") api("program").then(p => { P = p; bufs.clear(); banks(); draw(); }); };
+  try {
+    P = await api("program"); size(); await loadParts();
+    const q = new URLSearchParams(location.search);
+    if (q.get("part")) $("#part").value = q.get("part");
+    await loadSeqs(q.get("name"));
+    if (q.get("name")) await openSeq($("#part").value, q.get("name"), 0);
+    else { say("Pick a sequence (.SEQ or .ALL). The pads shown are those of the program open in the main window."); draw(); }
+  } catch (e) { say(e.message, true); }
+})();
+</script>
+</body>
+</html>
