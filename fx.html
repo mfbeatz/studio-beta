@@ -201,6 +201,15 @@ body.tabbed:not(.embed) #tabs .key{padding:4px 9px;font-size:12.5px}
     <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
   </div>
 
+  <div class="lcd" data-op="wide" data-tip="Spatializer&#10;Turns a mono sound into a stereo one, wide in the mix. TIME delays the right side by a few milliseconds; PITCH detunes left up and right down by a few cents. The result is stereo: twice the memory. Mono sounds only.">
+    <h3><span>Spatializer</span><small>a mono sound made stereo: twice the memory</small></h3>
+    <div class="form">
+      <label title="Type&#10;TIME: the right side is delayed (1-40 ms), a wide, roomy image. PITCH: left tuned up and right tuned down (1-50 cents), a thick chorus-like width.">Type</label><select data-p="type" data-str id="wType"><option value="HAAS">TIME</option><option value="DETUNE">PITCH</option></select><i></i>
+      <label title="Amount&#10;TIME: the delay of the right side, 1 to 40 ms. PITCH: the detune of each side, 1 to 50 cents.">Amount</label><input type="number" data-p="amount" id="wAmt" value="15" min="1" max="50"><i id="wUnit">ms</i>
+    </div>
+    <div class="btns"><button class="key light hear" title="Preview&#10;Plays the pad with this effect, without changing anything.">Preview</button><button class="key light print" title="Print to pad&#10;Makes a new sound with the effect (12 bits / 40 kHz) and puts it on the pad. The original sound is kept; Ctrl+Z in the main window undoes it.">Print to pad</button></div>
+  </div>
+
   <div class="lcd" data-op="normalize" data-tip="Normalize&#10;Brings the sound up to the maximum level without clipping. Useful for quiet samples before other effects.">
     <h3><span>Normalize</span><small>to the maximum level, without clipping</small></h3>
     <div class="form"><span class="txt">Raises the sound to full level, without clipping.</span></div>
@@ -311,6 +320,8 @@ function setup() {
   const syncUi = () => { const on = $("#stSync").value === "1"; $("#stPct").disabled = on;
     for (const el of document.querySelectorAll('[data-p=bars],[data-p=bpm]')) if (el.closest('[data-op=stretch]')) el.disabled = !on; };
   $("#stSync").onchange = syncUi; syncUi();
+  const wideUi = set => { const t = $("#wType").value === "HAAS"; $("#wUnit").textContent = t ? "ms" : "cents"; $("#wAmt").max = t ? 40 : 50; if (set) $("#wAmt").value = t ? 15 : 8; };
+  $("#wType").onchange = () => wideUi(true); wideUi(false);
   for (const el of document.querySelectorAll("input[data-p]")) {
     el.addEventListener("input", hints);
     el.addEventListener("wheel", ev => { ev.preventDefault();
@@ -357,12 +368,12 @@ function setupTabs() {
   document.body.classList.add("tabbed");
   if (EMBED) { document.body.classList.add("embed"); document.documentElement.classList.add("embed"); $("#msg").textContent = ""; }
   const cards = [...document.querySelectorAll("main>.lcd")], tabs = $("#tabs");
-  let cur = 0; try { cur = Number(localStorage.getItem("mpc60fx3") || 0) || 0; } catch (e) {}
+  let cur = 0; try { cur = Number(localStorage.getItem("mpc60fx4") || 0) || 0; } catch (e) {}
   const show = i => {
     cur = Math.max(0, Math.min(cards.length - 1, i));
     cards.forEach((c, k) => c.classList.toggle("on", k === cur));
     [...tabs.children].forEach((b, k) => b.classList.toggle("on", k === cur));
-    try { localStorage.setItem("mpc60fx3", cur); } catch (e) {}
+    try { localStorage.setItem("mpc60fx4", cur); } catch (e) {}
     postHeight();
   };
   cards.forEach((c, i) => {

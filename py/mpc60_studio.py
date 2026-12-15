@@ -543,6 +543,8 @@ class Studio:
         elif op in ("left", "right", "mix"):
             out = en.fx_channel(s, {"left": "L", "right": "R", "mix": "M"}[op])
             suf = {"left": "L", "right": "R", "mix": "M"}[op]
+        elif op == "wide":
+            out, suf = en.fx_wide(s, prm.get("type", "DETUNE"), float(prm.get("amount", 8))), "W"
         elif op == "filter":   # MPC60XL's Filter page, bit for bit: the pad's Tune baked in, as there
             ptune = int(prm.get("_padtune", 0))
             chans = flt.render(s.chans, en.pitch(s.tune + ptune), prm)

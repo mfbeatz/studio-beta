@@ -3,7 +3,7 @@
 // main window) and its answer comes back. It also keeps the Studio's files, so that the
 // Studio opens offline.
 "use strict";
-const VERSION = "20261214-115155";
+const VERSION = "20261215-081531";
 const CACHE = "mpc60-studio-" + VERSION;
 const SCOPE = new URL(self.registration.scope).pathname;        // "/" or "/some/path/"
 
